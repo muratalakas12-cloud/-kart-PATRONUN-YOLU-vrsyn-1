@@ -1,0 +1,6 @@
+{
+  "name": "Üç Zarf",
+  "description": "Şans ve para yönetimine dayalı zarf açma ekonomi simülasyonu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

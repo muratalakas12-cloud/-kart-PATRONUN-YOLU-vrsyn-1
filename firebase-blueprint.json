@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile storing Google identity metadata isolated from public collections.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in profile and leaderboard",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional profile avatar URL",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of user creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameSave": {
+      "title": "GameSave",
+      "description": "Persisted cloud save snapshot for a player's active or completed Üç Zarf run.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "saveId": {
+          "type": "string",
+          "description": "Save slot identifier (e.g. current)",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["PLAYING", "DAY_SUMMARY", "VICTORY", "GAME_OVER"],
+          "description": "Current game phase",
+          "maxLength": 20
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Player chosen display name",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "playerGender": {
+          "type": "string",
+          "enum": ["male", "female"],
+          "description": "Player gender selection controlling spouse pairing"
+        },
+        "freePlayMode": {
+          "type": "boolean"
+        },
+        "day": {
+          "type": "integer"
+        },
+        "envelopesOpenedToday": {
+          "type": "integer"
+        },
+        "cash": {
+          "type": "number"
+        },
+        "bankBalance": {
+          "type": "number"
+        },
+        "bankInterestRate": {
+          "type": "number"
+        },
+        "rentMultiplier": {
+          "type": "number"
+        },
+        "ownsApartment": {
+          "type": "boolean"
+        },
+        "apartmentAwardedDay": {
+          "type": "integer"
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "lastGiftClaimedDay": {
+          "type": "integer"
+        },
+        "dailyTasks": {
+          "type": "array"
+        },
+        "spouses": {
+          "type": "array"
+        },
+        "pendingSpouseEvent": {
+          "type": "object"
+        },
+        "netWorth": {
+          "type": "number"
+        },
+        "debts": {
+          "type": "array"
+        },
+        "currentEnvelopes": {
+          "type": "array"
+        },
+        "lastOpenedEnvelope": {
+          "type": "object"
+        },
+        "pendingDaySummary": {
+          "type": "object"
+        },
+        "dayStartSnapshot": {
+          "type": "object"
+        },
+        "todayCounts": {
+          "type": "object"
+        },
+        "stats": {
+          "type": "object"
+        },
+        "expenseHistory": {
+          "type": "array"
+        },
+        "recentLogs": {
+          "type": "array"
+        },
+        "lastDailyBankInterest": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "saveId",
+        "phase",
+        "freePlayMode",
+        "day",
+        "envelopesOpenedToday",
+        "cash",
+        "bankBalance",
+        "bankInterestRate",
+        "rentMultiplier",
+        "ownsApartment",
+        "netWorth",
+        "debts",
+        "currentEnvelopes",
+        "dayStartSnapshot",
+        "todayCounts",
+        "stats",
+        "expenseHistory",
+        "recentLogs",
+        "lastDailyBankInterest",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Publicly shared leaderboard score without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "netWorth": {
+          "type": "number"
+        },
+        "day": {
+          "type": "integer"
+        },
+        "ownsApartment": {
+          "type": "boolean"
+        },
+        "totalEnvelopesOpened": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "netWorth",
+        "day",
+        "ownsApartment",
+        "totalEnvelopesOpened",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user account documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/saves/{saveId}": {
+      "schema": {
+        "$ref": "#/entities/GameSave"
+      },
+      "description": "Player's cloud-persisted Üç Zarf game state snapshots."
+    },
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Shared player leaderboard entries without email or sensitive PII."
+    }
+  }
+}
