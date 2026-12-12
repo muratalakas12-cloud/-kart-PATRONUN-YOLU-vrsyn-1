@@ -13,6 +13,7 @@ import {
   LogIn,
   LogOut,
   Megaphone,
+  Music,
   RotateCcw,
   Settings,
   Sparkles,
@@ -552,7 +553,15 @@ interface SettingsProfileModalProps {
   mode: 'settings' | 'profile';
   state: GameState;
   muted: boolean;
+  musicEnabled: boolean;
+  musicVolume: number;
+  sfxEnabled: boolean;
+  sfxVolume: number;
   onToggleMute: () => void;
+  onToggleMusic: () => void;
+  onChangeMusicVolume: (volume: number) => void;
+  onToggleSfx: () => void;
+  onChangeSfxVolume: (volume: number) => void;
   onRequestReset: () => void;
   onClose: () => void;
 }
@@ -561,7 +570,15 @@ export function SettingsProfileModal({
   mode,
   state,
   muted,
+  musicEnabled,
+  musicVolume,
+  sfxEnabled,
+  sfxVolume,
   onToggleMute,
+  onToggleMusic,
+  onChangeMusicVolume,
+  onToggleSfx,
+  onChangeSfxVolume,
   onRequestReset,
   onClose,
 }: SettingsProfileModalProps) {
@@ -710,6 +727,111 @@ export function SettingsProfileModal({
             )}
           </div>
         )}
+
+        {/* Background Lounge Music & Sound Effects Controls */}
+        <div className="space-y-2.5">
+          <div className="bg-[#FAF4E4] border-2 border-[#E5DAC1] rounded-2xl p-3 space-y-2.5 shadow-xs">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B18]">
+                  <Music className="w-3.5 h-3.5 text-amber-700" />
+                  <span>Arka Plan Müziği (Lüks Lounge)</span>
+                </div>
+                <div className="text-[11px] text-[#5C513D]">
+                  {muted
+                    ? 'Genel ses kapalı olduğu için müzik şu an sessizde.'
+                    : musicEnabled
+                    ? 'Rahatlatıcı piyano ve yaylı ambiyans aktif.'
+                    : 'Arka plan müziği duraklatıldı.'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onToggleMusic}
+                className={`modal-btn-3d px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  musicEnabled && !muted
+                    ? 'bg-emerald-600 border-emerald-700 text-white hover:bg-emerald-500'
+                    : 'bg-white border-[#DFD2B4] text-[#4A4132] hover:bg-[#F3E9D2]'
+                }`}
+              >
+                <Music className="w-3.5 h-3.5" />
+                <span>{musicEnabled && !muted ? 'Müzik Açık' : 'Müzik Kapalı'}</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] font-bold text-[#5C513D] shrink-0">Ses Seviyesi</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(musicVolume * 100)}
+                onChange={(e) => onChangeMusicVolume(Number(e.target.value) / 100)}
+                aria-label="Arka Plan Müziği Ses Seviyesi"
+                className="flex-1 accent-amber-600 cursor-pointer h-1.5"
+              />
+              <span className="text-[11px] font-bold font-mono-num text-[#1E1B18] w-9 text-right shrink-0">
+                %{Math.round(musicVolume * 100)}
+              </span>
+            </div>
+          </div>
+
+          <div className="bg-[#FAF4E4] border-2 border-[#E5DAC1] rounded-2xl p-3 space-y-2.5 shadow-xs">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B18]">
+                  {sfxEnabled && !muted ? (
+                    <Volume2 className="w-3.5 h-3.5 text-amber-700" />
+                  ) : (
+                    <VolumeX className="w-3.5 h-3.5 text-rose-600" />
+                  )}
+                  <span>Ses Efektleri (SFX)</span>
+                </div>
+                <div className="text-[11px] text-[#5C513D]">
+                  {muted
+                    ? 'Genel ses kapalı olduğu için efektler şu an sessizde.'
+                    : sfxEnabled
+                    ? 'Kart, nakit, ihale ve bildirim sesleri aktif.'
+                    : 'Oyun ses efektleri kapatıldı.'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onToggleSfx}
+                className={`modal-btn-3d px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  sfxEnabled && !muted
+                    ? 'bg-emerald-600 border-emerald-700 text-white hover:bg-emerald-500'
+                    : 'bg-white border-[#DFD2B4] text-[#4A4132] hover:bg-[#F3E9D2]'
+                }`}
+              >
+                {sfxEnabled && !muted ? (
+                  <Volume2 className="w-3.5 h-3.5" />
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" />
+                )}
+                <span>{sfxEnabled && !muted ? 'Efekt Açık' : 'Efekt Kapalı'}</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] font-bold text-[#5C513D] shrink-0">Ses Seviyesi</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(sfxVolume * 100)}
+                onChange={(e) => onChangeSfxVolume(Number(e.target.value) / 100)}
+                aria-label="Ses Efektleri Ses Seviyesi"
+                className="flex-1 accent-amber-600 cursor-pointer h-1.5"
+              />
+              <span className="text-[11px] font-bold font-mono-num text-[#1E1B18] w-9 text-right shrink-0">
+                %{Math.round(sfxVolume * 100)}
+              </span>
+            </div>
+          </div>
+        </div>
 
         {/* Controls Grid */}
         <div className="grid grid-cols-2 gap-2.5">

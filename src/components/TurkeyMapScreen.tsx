@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -14,6 +14,7 @@ import {
   HardHat,
   Info,
   MapPin,
+  Music,
   Pause,
   Plane,
   Play,
@@ -99,6 +100,62 @@ const BANNER_IMAGE_BY_KIND: Record<TurkeyBannerKind, string> = {
   anatolia: bannerAnatoliaImg,
   coast: bannerCoastImg,
 };
+
+function TurkeyHeaderActions({ onOpenSettings }: { onOpenSettings: () => void }) {
+  const [musicActive, setMusicActive] = useState(
+    () => soundFX.isMusicEnabled() && !soundFX.isMuted()
+  );
+
+  useEffect(() => {
+    return soundFX.subscribe(() => {
+      setMusicActive(soundFX.isMusicEnabled() && !soundFX.isMuted());
+    });
+  }, []);
+
+  const handleToggleMusic = () => {
+    const next = !soundFX.isMusicEnabled();
+    if (soundFX.isMuted() && next) {
+      soundFX.setMuted(false);
+    }
+    soundFX.setMusicEnabled(next);
+    if (next) {
+      soundFX.ensureMusicStarted();
+      soundFX.playClick();
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={handleToggleMusic}
+        aria-label={musicActive ? 'Arka Plan Müziğini Kapat' : 'Arka Plan Müziğini Aç'}
+        title={musicActive ? 'Müzik Açık (Kapat)' : 'Müzik Kapalı (Aç)'}
+        className={`relative hud-capsule w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-transform active:scale-95 ${
+          musicActive ? 'text-amber-700' : 'text-slate-400'
+        }`}
+      >
+        <Music className="w-4.5 h-4.5" strokeWidth={2.3} />
+        {!musicActive && (
+          <span className="pointer-events-none absolute w-5 h-0.5 bg-rose-500 rotate-45 rounded-full" />
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          soundFX.playClick();
+          onOpenSettings();
+        }}
+        aria-label="Oyun Ayarları"
+        title="Ayarlar"
+        className="hud-capsule w-10 h-10 rounded-full flex items-center justify-center text-[#334155] hover:rotate-45 transition-transform cursor-pointer shrink-0"
+      >
+        <Settings className="w-5 h-5" strokeWidth={2.2} />
+      </button>
+    </div>
+  );
+}
 
 const REGION_NAMES: Record<string, string> = {
   marmara: 'Marmara',
@@ -974,19 +1031,8 @@ export function TurkeyMapScreen({
           </div>
         </div>
 
-        {/* Top-Right Settings Gear */}
-        <button
-          type="button"
-          onClick={() => {
-            soundFX.playClick();
-            onOpenSettings();
-          }}
-          aria-label="Oyun Ayarları"
-          title="Ayarlar"
-          className="hud-capsule w-10 h-10 rounded-full flex items-center justify-center text-[#334155] hover:rotate-45 transition-transform cursor-pointer shrink-0"
-        >
-          <Settings className="w-5 h-5" strokeWidth={2.2} />
-        </button>
+        {/* Top-Right Music Toggle & Settings Gear */}
+        <TurkeyHeaderActions onOpenSettings={onOpenSettings} />
       </header>
 
       {/* 2. MAIN FULL-WIDTH 3D MAP WORKSPACE */}

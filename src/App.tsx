@@ -9,6 +9,7 @@ import {
   Gavel,
   Heart,
   Landmark,
+  Music,
   Plus,
   Scale,
   ScrollText,
@@ -322,6 +323,10 @@ export default function App() {
   } | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [muted, setMuted] = useState<boolean>(() => soundFX.isMuted());
+  const [musicEnabled, setMusicEnabled] = useState<boolean>(() => soundFX.isMusicEnabled());
+  const [musicVolume, setMusicVolume] = useState<number>(() => soundFX.getMusicVolume());
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => soundFX.isSfxEnabled());
+  const [sfxVolume, setSfxVolume] = useState<number>(() => soundFX.getSfxVolume());
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [confettiBurst, setConfettiBurst] = useState<ConfettiBurstEvent | null>(null);
 
@@ -735,12 +740,68 @@ export default function App() {
     setCloudConflictState(null);
   }, []);
 
+  useEffect(() => {
+    return soundFX.subscribe(() => {
+      setMuted(soundFX.isMuted());
+      setMusicEnabled(soundFX.isMusicEnabled());
+      setMusicVolume(soundFX.getMusicVolume());
+      setSfxEnabled(soundFX.isSfxEnabled());
+      setSfxVolume(soundFX.getSfxVolume());
+    });
+  }, []);
+
   const handleToggleMute = () => {
     const next = !muted;
     soundFX.setMuted(next);
     setMuted(next);
-    if (!next) soundFX.playClick();
+    if (!next) {
+      soundFX.playClick();
+      if (soundFX.isMusicEnabled()) {
+        soundFX.ensureMusicStarted();
+      }
+    }
   };
+
+  const handleToggleMusic = useCallback(() => {
+    if (soundFX.isMuted()) {
+      soundFX.setMuted(false);
+      soundFX.setMusicEnabled(true);
+      soundFX.ensureMusicStarted();
+      soundFX.playClick();
+      return;
+    }
+    const next = !soundFX.isMusicEnabled();
+    soundFX.setMusicEnabled(next);
+    if (next) {
+      soundFX.ensureMusicStarted();
+      soundFX.playClick();
+    }
+  }, []);
+
+  const handleChangeMusicVolume = useCallback((volume: number) => {
+    soundFX.setMusicVolume(volume);
+    if (!soundFX.isMuted() && soundFX.isMusicEnabled()) {
+      soundFX.ensureMusicStarted();
+    }
+  }, []);
+
+  const handleToggleSfx = useCallback(() => {
+    if (soundFX.isMuted()) {
+      soundFX.setMuted(false);
+      soundFX.setSfxEnabled(true);
+      soundFX.playClick();
+      return;
+    }
+    const next = !soundFX.isSfxEnabled();
+    soundFX.setSfxEnabled(next);
+    if (next) {
+      soundFX.playClick();
+    }
+  }, []);
+
+  const handleChangeSfxVolume = useCallback((volume: number) => {
+    soundFX.setSfxVolume(volume);
+  }, []);
 
   const handleSelectEnvelope = useCallback((slotIndex: number) => {
     setGameState((prev) => {
@@ -1593,16 +1654,33 @@ export default function App() {
               </div>
             </div>
 
-            {/* Top-Right Settings Gear */}
-            <button
-              type="button"
-              onClick={() => openModal('settings')}
-              aria-label="Oyun Ayarları"
-              title="Ayarlar"
-              className="group hud-capsule-3d w-10 h-10 rounded-full flex items-center justify-center cursor-pointer shrink-0"
-            >
-              <SettingsGear3DIcon className="w-6 h-6 drop-shadow-[0_2px_2px_rgba(15,23,42,0.28)] group-hover:rotate-45 transition-transform duration-200" />
-            </button>
+            {/* Top-Right Music Toggle & Settings Gear */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleToggleMusic}
+                aria-label={musicEnabled && !muted ? 'Arka Plan Müziğini Kapat' : 'Arka Plan Müziğini Aç'}
+                title={musicEnabled && !muted ? 'Müzik Açık (Kapat)' : 'Müzik Kapalı (Aç)'}
+                className={`relative hud-capsule-3d w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-transform active:scale-95 ${
+                  musicEnabled && !muted ? 'text-amber-700' : 'text-slate-400'
+                }`}
+              >
+                <Music className="w-4.5 h-4.5" strokeWidth={2.3} />
+                {(!musicEnabled || muted) && (
+                  <span className="pointer-events-none absolute w-5 h-0.5 bg-rose-500 rotate-45 rounded-full" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openModal('settings')}
+                aria-label="Oyun Ayarları"
+                title="Ayarlar"
+                className="group hud-capsule-3d w-10 h-10 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <SettingsGear3DIcon className="w-6 h-6 drop-shadow-[0_2px_2px_rgba(15,23,42,0.28)] group-hover:rotate-45 transition-transform duration-200" />
+              </button>
+            </div>
           </header>
 
           {/* 2. MIDDLE 3-COLUMN STAGE */}
@@ -2358,7 +2436,15 @@ export default function App() {
             mode={activeModal}
             state={gameState}
             muted={muted}
+            musicEnabled={musicEnabled}
+            musicVolume={musicVolume}
+            sfxEnabled={sfxEnabled}
+            sfxVolume={sfxVolume}
             onToggleMute={handleToggleMute}
+            onToggleMusic={handleToggleMusic}
+            onChangeMusicVolume={handleChangeMusicVolume}
+            onToggleSfx={handleToggleSfx}
+            onChangeSfxVolume={handleChangeSfxVolume}
             onRequestReset={() => setShowResetConfirm(true)}
             onClose={() => setActiveModal(null)}
           />

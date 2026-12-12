@@ -17,6 +17,7 @@ import {
   Landmark,
   Lock,
   Megaphone,
+  Music,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -65,6 +66,47 @@ import imgGold from '../assets/images/auction_item_gold_1796910472039.jpg';
 import imgElectronics from '../assets/images/auction_item_electronics_1796910472180.jpg';
 import imgJunk from '../assets/images/auction_item_junk_1796910471051.jpg';
 import imgEnergy from '../assets/images/auction_item_energy_1796910472375.jpg';
+
+function AuctionMusicToggleButton() {
+  const [musicActive, setMusicActive] = useState(
+    () => soundFX.isMusicEnabled() && !soundFX.isMuted()
+  );
+
+  useEffect(() => {
+    return soundFX.subscribe(() => {
+      setMusicActive(soundFX.isMusicEnabled() && !soundFX.isMuted());
+    });
+  }, []);
+
+  const handleToggleMusic = () => {
+    const next = !soundFX.isMusicEnabled();
+    if (soundFX.isMuted() && next) {
+      soundFX.setMuted(false);
+    }
+    soundFX.setMusicEnabled(next);
+    if (next) {
+      soundFX.ensureMusicStarted();
+      soundFX.playClick();
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleToggleMusic}
+      aria-label={musicActive ? 'Arka Plan Müziğini Kapat' : 'Arka Plan Müziğini Aç'}
+      title={musicActive ? 'Müzik Açık (Kapat)' : 'Müzik Kapalı (Aç)'}
+      className={`relative hud-capsule w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-transform active:scale-95 shrink-0 ${
+        musicActive ? 'text-amber-700' : 'text-slate-400'
+      }`}
+    >
+      <Music className="w-4 h-4" strokeWidth={2.3} />
+      {!musicActive && (
+        <span className="pointer-events-none absolute w-4 h-0.5 bg-rose-500 rotate-45 rounded-full" />
+      )}
+    </button>
+  );
+}
 
 interface LootVisualMeta {
   image: string;
@@ -629,18 +671,21 @@ export function StorageAuctionScreen({
           </div>
         </div>
 
-        {/* Top-Right Back Button */}
-        <button
-          type="button"
-          onClick={() => {
-            soundFX.playClick();
-            onBackToTable();
-          }}
-          className="hud-capsule h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-bold text-[#3B1E08] hover:brightness-105 transition-all cursor-pointer shrink-0 whitespace-nowrap"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
-          <span>Kart Masası</span>
-        </button>
+        {/* Top-Right Music Toggle & Back Button */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <AuctionMusicToggleButton />
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.playClick();
+              onBackToTable();
+            }}
+            className="hud-capsule h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-bold text-[#3B1E08] hover:brightness-105 transition-all cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+            <span>Kart Masası</span>
+          </button>
+        </div>
       </header>
 
       {/* 2. MIDDLE 3-COLUMN STAGE (Exact 100px | 1fr | 242px Grid of Üç Zarf) */}
