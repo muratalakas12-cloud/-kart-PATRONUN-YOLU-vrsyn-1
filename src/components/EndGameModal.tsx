@@ -19,7 +19,7 @@ import {
   PROPERTY_MILESTONES,
   RESIDENTIAL_PROPERTY_MAX_TIER,
 } from '../types/game';
-import { formatTL } from '../utils/format';
+import { formatGold } from '../utils/format';
 import {
   getApartmentDailyRentIncome,
   getDailyExpensesForDay,
@@ -266,7 +266,7 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300 tracking-wide">
                   <Sparkles className="w-3 h-3" />
                   <span>
-                    {formatTL(achievedMilestone.targetNetWorth)} Borçsuz Hedefi Tamamlandı!
+                    {formatGold(achievedMilestone.targetNetWorth)} Borçsuz Hedefi Tamamlandı!
                   </span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-white drop-shadow-sm mt-0.5 leading-tight">
@@ -308,17 +308,17 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
                       <p className="text-[11px] text-[#5C513D] mt-1 leading-snug">
                         {unlockedTier === 1
                           ? 'Kendi evine taşın. Artık günlük kira giderin tamamen sıfırlanır.'
-                          : `${achievedMilestone.title} evine taşınırsın (kira giderin 0 TL olur). Sahip olduğun diğer ${
+                          : `${achievedMilestone.title} evine taşınırsın (kira giderin 0 Gold olur). Sahip olduğun diğer ${
                               unlockedTier === 2 ? '1+1 Daire' : '2 ev (1+1 ve 2+1)'
                             } otomatik kiraya verilir!`}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-mono-num font-bold text-[10.5px]">
-                          Kira: 0 TL (-{formatTL(currentRentExpense)}/gün)
+                          Kira: 0 Gold (-{formatGold(currentRentExpense)}/gün)
                         </span>
                         {rentIfMoveIntoThis > 0 && (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-mono-num font-bold text-[10.5px]">
-                            Diğer Evler: +{formatTL(rentIfMoveIntoThis)}/gün
+                            Diğer Evler: +{formatGold(rentIfMoveIntoThis)}/gün
                           </span>
                         )}
                       </div>
@@ -351,11 +351,11 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-mono-num font-bold text-[10.5px]">
-                          Bu Ev: +{formatTL(thisHouseRent)}/gün
+                          Bu Ev: +{formatGold(thisHouseRent)}/gün
                         </span>
                         <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-mono-num font-bold text-[10.5px]">
                           Toplam: +
-                          {formatTL(
+                          {formatGold(
                             prevLivingHouse && !rentAllHouses ? rentIfKeepPrev : rentIfRentAll
                           )}
                           /gün
@@ -374,7 +374,7 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
                       />
                       <span>
                         Oturduğum <strong>{prevLivingHouse.title}</strong> evini de kiraya ver (tüm
-                        evlerden +{formatTL(rentIfRentAll)}/gün gelir)
+                        evlerden +{formatGold(rentIfRentAll)}/gün gelir)
                       </span>
                     </label>
                   )}
@@ -382,9 +382,9 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
               ) : (
                 <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 space-y-1">
                   <div className="flex items-center justify-between text-xs font-bold text-emerald-900">
-                    <span>Holding Geliri Eklendi (+{formatTL(thisHouseRent)}/gün)</span>
+                    <span>Holding Geliri Eklendi (+{formatGold(thisHouseRent)}/gün)</span>
                     <span className="font-mono-num text-emerald-700">
-                      Toplam +{formatTL(totalDailyRentWithHolding)}/gün
+                      Toplam +{formatGold(totalDailyRentWithHolding)}/gün
                     </span>
                   </div>
                   <p className="text-[11px] text-emerald-800">
@@ -402,7 +402,7 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
                   <div className="text-[11px] text-[#5C513D] mt-0.5">
                     Borçsuz{' '}
                     <strong className="font-mono-num">
-                      {formatTL(nextMilestone.targetNetWorth)}
+                      {formatGold(nextMilestone.targetNetWorth)}
                     </strong>{' '}
                     · En az <strong className="font-mono-num">{nextMilestone.minDay}. Gün</strong> ·
                     Kredi Notu <strong className="font-mono-num">{nextMilestone.minCredit}+</strong>
@@ -413,7 +413,7 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#FAF4E4] border border-[#E5DAC1] rounded-xl p-2.5 text-xs">
                 <div>
                   <div className="text-[10px] text-[#6E624C]">Net Servet</div>
-                  <div className="font-bold font-mono-num text-[#1E1B18] truncate">{formatTL(netWorth)}</div>
+                  <div className="font-bold font-mono-num text-[#1E1B18] truncate">{formatGold(netWorth)}</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-[#6E624C]">Kredi Notu</div>
@@ -430,7 +430,7 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
                 <div>
                   <div className="text-[10px] text-[#6E624C]">Banka Faizi</div>
                   <div className="font-bold font-mono-num text-sky-700 truncate">
-                    {formatTL(state.stats.totalBankInterestEarned)}
+                    {formatGold(state.stats.totalBankInterestEarned)}
                   </div>
                 </div>
               </div>
@@ -482,11 +482,11 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
             <div className="grid grid-cols-2 gap-3 bg-[#FAF4E4] border border-[#E5DAC1] rounded-2xl p-4 text-sm">
               <div>
                 <div className="text-xs text-[#6E624C]">Net Servet</div>
-                <div className="font-bold font-mono-num text-[#1E1B18]">{formatTL(netWorth)}</div>
+                <div className="font-bold font-mono-num text-[#1E1B18]">{formatGold(netWorth)}</div>
               </div>
               <div>
                 <div className="text-xs text-[#6E624C]">Kalan Borç</div>
-                <div className="font-bold font-mono-num text-rose-600">{formatTL(totalDebt)}</div>
+                <div className="font-bold font-mono-num text-rose-600">{formatGold(totalDebt)}</div>
               </div>
               <div>
                 <div className="text-xs text-[#6E624C]">Açılan Kart</div>
@@ -497,7 +497,7 @@ export function EndGameModal({ state, onRestart, onContinueFreePlay }: EndGameMo
               <div>
                 <div className="text-xs text-[#6E624C]">Kazanılan Banka Faizi</div>
                 <div className="font-bold font-mono-num text-sky-700">
-                  {formatTL(state.stats.totalBankInterestEarned)}
+                  {formatGold(state.stats.totalBankInterestEarned)}
                 </div>
               </div>
             </div>

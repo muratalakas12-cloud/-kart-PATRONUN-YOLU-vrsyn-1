@@ -24,12 +24,22 @@ import {
   createInitialTurkeyState,
   syncTurkeyIncomeState,
 } from '../engine/turkeyEngine';
+import {
+  hydrateCityDominationState,
+  isCityDominationCompleted,
+} from '../engine/cityEngine';
 import { roundCurrency } from './format';
 import { getAllowedSpouseForGender, inferGenderFromTurkishName } from './playerGender';
 
 const STORAGE_KEY = 'uc_zarf_game_state_v1';
 
-const VALID_MARKET_CONDITIONS: MarketCondition[] = ['NORMAL', 'BOOM', 'RECESSION', 'TAX_AUDIT'];
+const VALID_MARKET_CONDITIONS: MarketCondition[] = [
+  'NORMAL',
+  'BOOM',
+  'RECESSION',
+  'TAX_AUDIT',
+  'CRISIS',
+];
 
 export function hydrateGameState(rawState: unknown): GameState | null {
   if (typeof rawState !== 'object' || rawState === null) return null;
@@ -213,8 +223,17 @@ export function hydrateGameState(rawState: unknown): GameState | null {
         }
       : null;
 
-  // Migrate any legacy Day 55+ forced bankruptcy save into unlocked Turkey chapter (Days 55..100)
+  const savedCity = parsed.cityDomination ?? parsed.stats?.cityDomination ?? null;
+  const hydratedCity = hydrateCityDominationState(
+    savedCity,
+    parsed.day,
+    Boolean(hydratedTurkey?.unlocked)
+  );
+  parsed.cityDomination = hydratedCity;
+
+  // Migrate any legacy Day 55+ forced bankruptcy save, or unlock Turkey only if City Domination is completed
   if (parsed.day >= TURKEY_UNLOCK_DAY) {
+    const hadLegacyBankruptcy = Boolean(parsed.finalBankruptcy);
     if (parsed.finalBankruptcy) {
       parsed.finalBankruptcy = null;
       if (parsed.phase === 'GAME_OVER') {
@@ -224,7 +243,10 @@ export function hydrateGameState(rawState: unknown): GameState | null {
         parsed.cash = 50000;
       }
     }
-    if (!hydratedTurkey || !hydratedTurkey.unlocked) {
+    if (
+      (!hydratedTurkey || !hydratedTurkey.unlocked) &&
+      (hadLegacyBankruptcy || isCityDominationCompleted(hydratedCity))
+    ) {
       hydratedTurkey = createInitialTurkeyState(parsed.day);
     }
   }
@@ -295,7 +317,12 @@ export function hydrateGameState(rawState: unknown): GameState | null {
     parsed.spouses = [];
   } else {
     const allowed = getAllowedSpouseForGender(parsed.playerGender);
-    parsed.spouses = parsed.spouses.filter((sp) => sp.type === allowed);
+    parsed.spouses = parsed.spouses
+      .filter((sp) => sp.type === allowed)
+      .map((sp) => ({
+        ...sp,
+        name: sp.type === 'kumarbaz' ? 'Vurdumduymaz Eş' : sp.name,
+      }));
   }
   if (parsed.pendingSpouseEvent === undefined) {
     parsed.pendingSpouseEvent = null;
@@ -351,6 +378,7 @@ export function hydrateGameState(rawState: unknown): GameState | null {
       divorceEvent: parsed.divorceEvent,
       collapsedVentureSummary: parsed.collapsedVentureSummary,
       finalBankruptcy: parsed.finalBankruptcy,
+      cityDomination: parsed.cityDomination,
       turkey: parsed.turkey,
       lastGiftClaimedLevel:
         typeof parsed.stats.lastGiftClaimedLevel === 'number' &&

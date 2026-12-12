@@ -3,6 +3,8 @@ import {
   ActiveSpouse,
   APARTMENT_BASE_DAILY_RENT,
   ApartmentMode,
+  CITY_UNLOCK_DAY,
+  CityDominationState,
   CollapsedVentureSummary,
   DAILY_EXPENSES,
   DAILY_EXPENSE_GROWTH_RATE,
@@ -53,12 +55,17 @@ import {
   VentureOfferStatus,
 } from '../types/game';
 import {
+  createInitialCityState,
+  getCityPortfolioSummary,
+  isCityDominationCompleted,
+} from './cityEngine';
+import {
   accrueTurkeyDailyCycleIncome,
   createInitialTurkeyState,
   rollTurkeyDailyEconomicShock,
   runTurkeyBotCycleAction,
 } from './turkeyEngine';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 import { getAuctionCommissionRate } from './storageAuctionEngine';
 import { getMysteryFundInvestAmount, simulateMysteryFundTurn } from './mysteryFundEngine';
 import {
@@ -112,8 +119,12 @@ export function getTotalDebt(debts: DebtItem[]): number {
   return roundCurrency(debts.reduce((sum, d) => sum + d.amount, 0));
 }
 
-export function getDailyDebtInterestTotal(debts: DebtItem[]): number {
-  return roundCurrency(debts.reduce((sum, d) => sum + d.amount * d.dailyInterestRate, 0));
+export function getDailyDebtInterestTotal(
+  debts: DebtItem[],
+  marketCondition: MarketCondition = 'NORMAL'
+): number {
+  const mult = marketCondition === 'CRISIS' ? 1.5 : marketCondition === 'RECESSION' ? 1.2 : 1;
+  return roundCurrency(debts.reduce((sum, d) => sum + d.amount * d.dailyInterestRate * mult, 0));
 }
 
 export function getXpNeededForNextLevel(level: number): number {
@@ -225,7 +236,7 @@ export function createDailyTasks(
       ? {
           id: `task-debt-${day}`,
           kind: 'PAY_DEBT',
-          title: `Borca ${formatTL(debtTarget)} Öde`,
+          title: `Borca ${formatGold(debtTarget)} Öde`,
           target: debtTarget,
           progress: 0,
           rewardCash: round50(1200),
@@ -235,7 +246,7 @@ export function createDailyTasks(
       : {
           id: `task-bank-${day}`,
           kind: 'BANK_DEPOSIT',
-          title: `Bankaya ${formatTL(bankTarget)} Yatır`,
+          title: `Bankaya ${formatGold(bankTarget)} Yatır`,
           target: bankTarget,
           progress: 0,
           rewardCash: round50(1200),
@@ -258,7 +269,7 @@ export function createDailyTasks(
     {
       id: `task-earn-${day}`,
       kind: 'COLLECT_CASH',
-      title: `Kartlardan ${formatTL(collectTarget)} Kazan`,
+      title: `Kartlardan ${formatGold(collectTarget)} Kazan`,
       target: collectTarget,
       progress: 0,
       rewardCash: round50(1850),
@@ -604,6 +615,14 @@ export function getMarketConditionMeta(condition: MarketCondition): {
         description: 'Nakit kartları %10 düşük; gün sonu varlık vergisi %3.5 uygulanır.',
         badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
       };
+    case 'CRISIS':
+      return {
+        label: 'Ekonomik Kriz',
+        shortLabel: 'Kriz (-%30)',
+        description:
+          'Kriz dalgası: Nakit %30, eşya %25 düşer; banka faizi yarılanır, borç faizi +%50 artar ve %4 kriz vergisi kesilir.',
+        badgeClass: 'bg-rose-600 text-white border-rose-300',
+      };
     case 'NORMAL':
     default:
       return {
@@ -618,10 +637,39 @@ export function getMarketConditionMeta(condition: MarketCondition): {
 function rollNextMarketCondition(nextDay: number): MarketCondition {
   if (nextDay <= 1) return 'NORMAL';
   const r = Math.random();
-  if (r < 0.52) return 'NORMAL';
-  if (r < 0.68) return 'BOOM';
-  if (r < 0.88) return 'RECESSION';
-  return 'TAX_AUDIT';
+
+  // İlk 19 gün erişilebilir başlangıç temposu
+  if (nextDay < 20) {
+    if (r < 0.52) return 'NORMAL';
+    if (r < 0.68) return 'BOOM';
+    if (r < 0.88) return 'RECESSION';
+    return 'TAX_AUDIT';
+  }
+
+  // 20-34. günler: Kriz olayları ve zorlayıcı piyasa döngüleri devreye girer
+  if (nextDay < 35) {
+    if (r < 0.28) return 'NORMAL';
+    if (r < 0.40) return 'BOOM';
+    if (r < 0.64) return 'RECESSION';
+    if (r < 0.82) return 'TAX_AUDIT';
+    return 'CRISIS';
+  }
+
+  // 35-54. günler: Ekonomik kriz ve durgunluk sıklığı daha da artar
+  if (nextDay < 55) {
+    if (r < 0.22) return 'NORMAL';
+    if (r < 0.34) return 'BOOM';
+    if (r < 0.59) return 'RECESSION';
+    if (r < 0.76) return 'TAX_AUDIT';
+    return 'CRISIS';
+  }
+
+  // 55. gün ve sonrası: Yüksek servet yönetimi gerektiren yoğun kriz dönemi
+  if (r < 0.18) return 'NORMAL';
+  if (r < 0.28) return 'BOOM';
+  if (r < 0.54) return 'RECESSION';
+  if (r < 0.72) return 'TAX_AUDIT';
+  return 'CRISIS';
 }
 
 export function evaluateMilestoneVictory(state: GameState): GameState {
@@ -654,8 +702,8 @@ export function evaluateMilestoneVictory(state: GameState): GameState {
             envelopeNumber: state.envelopesOpenedToday,
             type: 'SURPRISE' as const,
             title: `${nextMilestone.title} Kuruldu!`,
-            summary: `Günlük +${formatTL(nextMilestone.extraDailyRent)} holding geliri eklendi.`,
-            amountText: `+${formatTL(nextMilestone.extraDailyRent)}/gün`,
+            summary: `Günlük +${formatGold(nextMilestone.extraDailyRent)} holding geliri eklendi.`,
+            amountText: `+${formatGold(nextMilestone.extraDailyRent)}/gün`,
             isPositive: true,
           },
           ...state.recentLogs,
@@ -975,15 +1023,15 @@ const KOKOS_EXPENSE_TEMPLATES: SpouseExpenseTemplate[] = [
 
 const KUMARBAZ_EXPENSE_TEMPLATES: SpouseExpenseTemplate[] = [
   {
-    itemTitle: 'Acil Kumar Borcu',
+    itemTitle: 'Acil Oyun Borcu',
     itemKind: 'gamble_debt',
-    speech: 'Hayatım kusura bakma, masada şansım dönmedi; şu kadar kumar borcum var, hesaptan kapattım!',
+    speech: 'Hayatım kusura bakma, masada şansım dönmedi; şu kadar oyun borcum var, hesaptan kapattım!',
     min: 2000,
     max: 3600,
     minTier: 0,
   },
   {
-    itemTitle: 'Mafyaya Kumar Borcu!',
+    itemTitle: 'Mafyaya Oyun Borcu!',
     itemKind: 'mafia_debt',
     speech: 'Arka odadaki büyük oyunda mafyaya borçlandım! Acil ödenmezse faiziyle kapıya dayanacaklar!',
     min: 2400,
@@ -993,9 +1041,9 @@ const KUMARBAZ_EXPENSE_TEMPLATES: SpouseExpenseTemplate[] = [
     debtRate: 0.06,
   },
   {
-    itemTitle: 'At Yarışı Kupon Borcu',
+    itemTitle: 'Yarış Oyunu Kupon Borcu',
     itemKind: 'horse_bet',
-    speech: 'Son ayakta banko at burun farkıyla yattı, kupon borcumu bizim hesaptan ödedim!',
+    speech: 'Son ayakta bankom burun farkıyla yattı, oyun borcumu bizim hesaptan ödedim!',
     min: 1400,
     max: 2700,
     minTier: 0,
@@ -1020,7 +1068,7 @@ const KUMARBAZ_EXPENSE_TEMPLATES: SpouseExpenseTemplate[] = [
   {
     itemTitle: 'Lüks Koleksiyon Saati',
     itemKind: 'spouse_watch',
-    speech: 'İddaa çıkışı kendime gösterişli altın bir kol saati kaptım, bedelini hesaptan düştüm!',
+    speech: 'Maç oyunu çıkışı kendime gösterişli altın bir kol saati kaptım, bedelini hesaptan düştüm!',
     min: 1600,
     max: 3000,
     minTier: 0,
@@ -1028,7 +1076,7 @@ const KUMARBAZ_EXPENSE_TEMPLATES: SpouseExpenseTemplate[] = [
   {
     itemTitle: 'Spor Araba Aldı',
     itemKind: 'spouse_car',
-    speech: 'Kupon tutar diye güvenip kendime spor araba aldım! Peşinatı hesaptan çektim hayatım.',
+    speech: 'Oyun tutar diye güvenip kendime spor araba aldım! Peşinatı hesaptan çektim hayatım.',
     min: 2800,
     max: 4700,
     minTier: 1,
@@ -1044,17 +1092,17 @@ const KUMARBAZ_EXPENSE_TEMPLATES: SpouseExpenseTemplate[] = [
     debtRate: 0.05,
   },
   {
-    itemTitle: 'Kıbrıs / Monte Carlo Casino Tatili',
+    itemTitle: 'Kıbrıs / Monte Carlo Lüks Tatili',
     itemKind: 'vacation',
-    speech: 'Hafta sonu kafa dağıtmaya casino tatiline uçtum, masrafları hesaptan geçtim!',
+    speech: 'Hafta sonu kafa dağıtmaya lüks tatile uçtum, masrafları hesaptan geçtim!',
     min: 2200,
     max: 4000,
     minTier: 1,
   },
   {
-    itemTitle: 'Yasa Dışı Bahis & Mafya Faizi',
+    itemTitle: 'Büyük Oyun & Senet Faizi',
     itemKind: 'mafia_debt',
-    speech: 'Büyük derbide ters skor gelince mafyaya borç yazdılar, vadesi işliyor!',
+    speech: 'Büyük derbide ters skor gelince oyundan ağır borç yazdılar, vadesi işliyor!',
     min: 3100,
     max: 5300,
     minTier: 3,
@@ -1180,11 +1228,38 @@ function generateSingleOutcome(
       ? 0.8
       : marketCondition === 'TAX_AUDIT'
       ? 0.9
+      : marketCondition === 'CRISIS'
+      ? 0.7
       : 1;
   const itemMarketMult =
-    marketCondition === 'BOOM' ? 1.15 : marketCondition === 'RECESSION' ? 0.85 : 1;
+    marketCondition === 'BOOM'
+      ? 1.15
+      : marketCondition === 'RECESSION'
+      ? 0.85
+      : marketCondition === 'CRISIS'
+      ? 0.75
+      : 1;
 
-  if (roll < 0.33) {
+  // 20. günden sonra ekonomik kriz ve borç riski kartları daha sık çıkar
+  const isNegativeMarket =
+    marketCondition === 'CRISIS' ||
+    marketCondition === 'RECESSION' ||
+    marketCondition === 'TAX_AUDIT';
+  const cashCut =
+    day < 20
+      ? 0.33
+      : day >= 55
+      ? isNegativeMarket
+        ? 0.25
+        : 0.27
+      : isNegativeMarket
+      ? 0.27
+      : 0.29;
+  const itemCut = day < 20 ? 0.55 : cashCut + (day >= 55 ? 0.2 : 0.21);
+  const debtCut =
+    day < 20 ? 0.82 : itemCut + (marketCondition === 'CRISIS' ? 0.31 : 0.29);
+
+  if (roll < cashCut) {
     const tierRoll = Math.random();
     let amount: number;
     let title: string;
@@ -1207,7 +1282,7 @@ function generateSingleOutcome(
     return { type: 'CASH', title, subtitle, amount };
   }
 
-  if (roll < 0.55) {
+  if (roll < itemCut) {
     const picked = pickWeightedByTier(ITEM_CATALOG, tierIndex);
     const salePrice =
       Math.round((randomStep(picked.min, picked.max, 100) * combinedScale * itemMarketMult) / 100) *
@@ -1222,7 +1297,7 @@ function generateSingleOutcome(
     };
   }
 
-  if (roll < 0.82) {
+  if (roll < debtCut) {
     const tpl = pickWeightedByTier(DEBT_CATALOG, tierIndex);
     const amount =
       Math.round((randomStep(tpl.min, tpl.max, 100) * combinedScale) / 100) * 100;
@@ -1268,10 +1343,218 @@ function generateSingleOutcome(
       type: 'SURPRISE',
       surpriseKind: 'gambler_spouse',
       spouseType: 'kumarbaz',
-      title: 'Kumarbaz Eş Çıktı!',
+      title: 'Vurdumduymaz Eş Çıktı!',
       subtitle:
-        'İlk bahis masrafını yazdı! Artık her 10 kartta seviyenize göre kumar/araç borcu çıkaracak.',
+        'İlk oyun masrafını yazdı! Artık her 10 kartta seviyenize göre oyun/araç borcu çıkaracak.',
       amount: initialCost,
+    };
+  }
+
+  // 20. günden itibaren sürpriz kartlarda rastgele ekonomik kriz ve stratejik piyasa dalgalanması olayları tetiklenir
+  const strategicFluctuationChance =
+    day < 5 ? 0 : day < 20 ? 0.22 : (day >= 55 ? 0.34 : day >= 35 ? 0.3 : 0.26);
+
+  if (strategicFluctuationChance > 0 && Math.random() < strategicFluctuationChance) {
+    const stratRoll = Math.random();
+
+    // 1) Ani Piyasa Dalgalanması (gün içi canlı piyasa rejimini değiştirir)
+    if (stratRoll < 0.34) {
+      const isDownturnNow =
+        marketCondition === 'CRISIS' ||
+        marketCondition === 'RECESSION' ||
+        marketCondition === 'TAX_AUDIT';
+
+      if (isDownturnNow && Math.random() < 0.56) {
+        const reliefCash =
+          Math.round((randomStep(1600, 3200, 100) * rewardScale) / 100) * 100;
+        return {
+          type: 'SURPRISE',
+          surpriseKind: 'market_shift',
+          crisisScenarioId: 'shift_boom',
+          marketShiftTo: 'BOOM',
+          isPositiveOutcome: true,
+          title: 'Merkez Bankası Teşvik Paketi',
+          subtitle:
+            'Acil likidite ve teşvik hamlesi piyasayı canlandırdı! Bugünkü piyasa Canlı (+%15) moduna geçti.',
+          amount: reliefCash,
+          strategicTag: 'Piyasa → Canlı (+%15)',
+        };
+      }
+
+      if (day >= 20 && marketCondition !== 'CRISIS' && Math.random() < 0.52) {
+        const panicFee =
+          Math.round((randomStep(1400, 2800, 100) * combinedScale) / 100) * 100;
+        return {
+          type: 'SURPRISE',
+          surpriseKind: 'market_shift',
+          crisisScenarioId: 'shift_crisis',
+          marketShiftTo: 'CRISIS',
+          isPositiveOutcome: false,
+          title: 'Küresel Piyasa Panik Dalgası',
+          subtitle:
+            'Sert satış dalgası bugünkü piyasayı Ekonomik Kriz moduna çevirdi! Kalan kartlar ve mezatlar etkilenecek.',
+          amount: panicFee,
+          strategicTag: 'Piyasa → Ekonomik Kriz!',
+        };
+      }
+
+      const shiftToAudit = marketCondition !== 'TAX_AUDIT' && Math.random() < 0.45;
+      if (shiftToAudit) {
+        const auditFee =
+          Math.round((randomStep(1000, 2100, 100) * combinedScale) / 100) * 100;
+        return {
+          type: 'SURPRISE',
+          surpriseKind: 'market_shift',
+          crisisScenarioId: 'shift_tax',
+          marketShiftTo: 'TAX_AUDIT',
+          isPositiveOutcome: false,
+          title: 'Olağanüstü Maliye Denetimi',
+          subtitle:
+            'Bugünkü piyasa Vergi Denetimi moduna geçti! Gün sonu servet vergisi %3.5 olarak işleyecek.',
+          amount: auditFee,
+          strategicTag: 'Piyasa → Denetim (%3.5)',
+        };
+      }
+
+      const shockFee =
+        Math.round((randomStep(1100, 2200, 100) * combinedScale) / 100) * 100;
+      return {
+        type: 'SURPRISE',
+        surpriseKind: 'market_shift',
+        crisisScenarioId: 'shift_recession',
+        marketShiftTo: 'RECESSION',
+        isPositiveOutcome: false,
+        title: 'Ani Durgunluk & Talep Daralması',
+        subtitle:
+          'Siparişler kesildi ve piyasa Durgunluk (-%20) moduna girdi. Eşya ve nakit getirileri düştü.',
+        amount: shockFee,
+        strategicTag: 'Piyasa → Durgun (-%20)',
+      };
+    }
+
+    // 2) Kriz Kalkanı / Stratejik Fırsat (banka rezervi ve kredi disiplini ödülü)
+    if (stratRoll < 0.62) {
+      if (Math.random() < 0.55) {
+        const baseFloor = Math.round((1800 * rewardScale) / 100) * 100;
+        return {
+          type: 'SURPRISE',
+          surpriseKind: 'crisis_hedge',
+          crisisScenarioId: 'hedge_bank',
+          isPositiveOutcome: true,
+          title: 'Altın & Döviz Hedge Getirisi',
+          subtitle:
+            'Bankadaki birikimin kur/enflasyon dalgasından kazanç üretti! Kriz günlerinde getirisi artar.',
+          amount: baseFloor,
+          strategicTag: 'Banka Rezervi Hedge',
+        };
+      }
+      const dipReward =
+        Math.round((randomStep(2400, 4600, 100) * rewardScale) / 100) * 100;
+      return {
+        type: 'SURPRISE',
+        surpriseKind: 'crisis_hedge',
+        crisisScenarioId: 'hedge_dip',
+        isPositiveOutcome: true,
+        title: 'Kriz İndirimli Tahvil Fırsatı',
+        subtitle:
+          'Piyasa paniğinde ucuza toplanan varlıklardan stratejik kâr ve kredi notu artışı kazanıldı!',
+        amount: dipReward,
+        strategicTag: 'Kriz Fırsatı · Kredi +3',
+      };
+    }
+
+    // 3) Kredi Sıkılaşması (borçluları sıkıştırır, borçsuzu ödüllendirir)
+    if (stratRoll < 0.82 && day >= 12) {
+      const baseCrunch =
+        Math.round((randomStep(1800, 3400, 100) * combinedScale) / 100) * 100;
+      return {
+        type: 'SURPRISE',
+        surpriseKind: 'credit_crunch',
+        crisisScenarioId: 'crunch_margin',
+        title: 'Kredi Sıkılaşması & Teminat Çağrısı',
+        subtitle:
+          'Borcun varsa acil teminat kesilir ve borç faizin yükselir; borcun yoksa Kredibilite Primi kazanırsın!',
+        amount: baseCrunch,
+        strategicTag: 'Borçlu: Teminat · Borçsuz: Prim',
+      };
+    }
+
+    // 4) Enflasyon Erimesi (elde tutulan açık nakit için stratejik baskı)
+    if (day >= 15) {
+      const baseErosion =
+        Math.round((randomStep(1400, 2600, 100) * combinedScale) / 100) * 100;
+      return {
+        type: 'SURPRISE',
+        surpriseKind: 'liquidity_freeze',
+        crisisScenarioId: 'inflation_cash',
+        isPositiveOutcome: false,
+        title: 'Enflasyon Erimesi (Nakit Şoku)',
+        subtitle:
+          'Kasada bekleyen açık nakit değer kaybetti! Bankadaki paran korunur; yüksek kredi notu indirimi sağlar.',
+        amount: baseErosion,
+        strategicTag: 'Banka Korumalı · Nakit %10',
+      };
+    }
+  }
+
+  // 20. günden itibaren sürpriz kartlarda rastgele ekonomik kriz olayları tetiklenir
+  const crisisSurpriseChance =
+    day < 20
+      ? 0
+      : (day >= 55 ? 0.38 : day >= 35 ? 0.32 : 0.24) + (isNegativeMarket ? 0.14 : 0);
+
+  if (crisisSurpriseChance > 0 && Math.random() < crisisSurpriseChance) {
+    const crisisIntensity =
+      (1 + Math.min(day - 19, 30) * 0.018) * (marketCondition === 'CRISIS' ? 1.25 : 1);
+    const crisisTemplates = [
+      {
+        title: 'Kur Şoku & Acil Fark Kesintisi',
+        subtitle:
+          'Ani kur sıçraması sözleşme maliyetini artırdı. Yüksek kredi notu ve mülk sahipliği kesintiyi azaltır.',
+        min: 2200,
+        max: 4200,
+      },
+      {
+        title: 'Enflasyonist Tedarik Krizi',
+        subtitle:
+          'Tedarik zinciri daralması yüzünden acil ek ödeme çıktı. Yetersiz bakiye %6 faizli borca yazılır.',
+        min: 2000,
+        max: 3900,
+      },
+      {
+        title: 'Ekonomik Kriz: Ek Stopaj & Harç',
+        subtitle:
+          'Kriz dönemi olağanüstü kesintisi uygulandı. Nakit ve banka hesabından otomatik tahsil edilir.',
+        min: 2400,
+        max: 4600,
+      },
+      {
+        title: 'Piyasa Çöküşü: Likidite Kesintisi',
+        subtitle:
+          'Piyasadaki sert satış dalgası rezervlerinden pay kesti. Açık kalırsa %6 faizli kriz yükümlülüğü eklenir.',
+        min: 2600,
+        max: 4800,
+      },
+      {
+        title: 'Kredi Sıkılaşması: Teminat Açığı',
+        subtitle:
+          'Bankalar teminat oranını yükseltti, acil fark ödemesi gerekti. Yetersiz kısım %6 faizli borç olur.',
+        min: 2100,
+        max: 4100,
+      },
+    ];
+    const pickedCrisis = crisisTemplates[randomInt(0, crisisTemplates.length - 1)];
+    const crisisAmount =
+      Math.round(
+        (randomStep(pickedCrisis.min, pickedCrisis.max, 100) * combinedScale * crisisIntensity) / 100
+      ) * 100;
+
+    return {
+      type: 'SURPRISE',
+      surpriseKind: 'economic_crisis',
+      title: pickedCrisis.title,
+      subtitle: pickedCrisis.subtitle,
+      amount: crisisAmount,
     };
   }
 
@@ -1293,7 +1576,7 @@ function generateSingleOutcome(
       type: 'SURPRISE',
       surpriseKind: 'bank_bonus',
       title: 'Banka Sadakat Primi',
-      subtitle: `Bankadaki parana anında %15 ek prim (en az ${formatTL(minBonus)}) yatırıldı.`,
+      subtitle: `Bankadaki parana anında %15 ek prim (en az ${formatGold(minBonus)}) yatırıldı.`,
       amount: minBonus,
     };
   }
@@ -1303,7 +1586,7 @@ function generateSingleOutcome(
       type: 'SURPRISE',
       surpriseKind: 'debt_relief',
       title: 'Borç Yapılandırma Affı',
-      subtitle: `En yüksek borcunun yarısı silindi (borcun yoksa ${formatTL(fallbackCash)} nakit ödül).`,
+      subtitle: `En yüksek borcunun yarısı silindi (borcun yoksa ${formatGold(fallbackCash)} nakit ödül).`,
       amount: fallbackCash,
     };
   }
@@ -1324,7 +1607,7 @@ function generateSingleOutcome(
       type: 'SURPRISE',
       surpriseKind: 'grace_period',
       title: 'Vade Erteleme Kararı',
-      subtitle: `Mevcut borçlarının icra sayacı 2 gün geriye çekildi (borç yoksa +${formatTL(fallbackCash)}).`,
+      subtitle: `Mevcut borçlarının icra sayacı 2 gün geriye çekildi (borç yoksa +${formatGold(fallbackCash)}).`,
       amount: fallbackCash,
     };
   }
@@ -1486,6 +1769,7 @@ export function createInitialGameState(
     divorceEvent: null,
     collapsedVentureSummary: null,
     finalBankruptcy: null,
+    cityDomination: null,
     turkey: null,
     xp: 0,
     level: 1,
@@ -1649,17 +1933,28 @@ export function openEnvelopeAction(
   let nextBank = state.bankBalance;
   let nextRentMultiplier = state.rentMultiplier ?? 1;
   let nextLastRentHikeDay = state.lastRentHikeDay ?? 0;
+  let nextMarketCondition: MarketCondition = state.marketCondition ?? 'NORMAL';
+  let nextCreditScore = state.creditScore ?? 70;
   let nextDebts = state.debts.map((d) => ({ ...d }));
   let nextSpouses: ActiveSpouse[] = (state.spouses ?? []).map((s) => ({ ...s }));
   const nextStats = { ...state.stats };
   const nextTodayCounts = { ...state.todayCounts };
   const outcome: EnvelopeOutcome = { ...selected.outcome };
 
+  const cityBuffs = getCityPortfolioSummary(
+    state.cityDomination,
+    state.marketCondition ?? 'NORMAL'
+  );
+
   let logSummary = outcome.subtitle;
-  let logAmountText = formatTL(outcome.amount);
+  let logAmountText = formatGold(outcome.amount);
   let logPositive = true;
 
   if (outcome.type === 'CASH') {
+    if (cityBuffs.cashBonusPct > 0) {
+      outcome.amount =
+        Math.round((outcome.amount * (1 + cityBuffs.cashBonusPct / 100)) / 100) * 100;
+    }
     const seizure = applyEnforcementSeizureOnEarning(nextDebts, outcome.amount);
     nextDebts = seizure.updatedDebts;
     nextCash = roundCurrency(nextCash + seizure.netGain);
@@ -1679,9 +1974,9 @@ export function openEnvelopeAction(
       nextStats.biggestSingleReward = outcome.amount;
     }
 
-    logAmountText = `+${formatTL(seizure.netGain)}`;
+    logAmountText = `+${formatGold(seizure.netGain)}`;
     if (seizure.seizedAmount > 0) {
-      logSummary = `${formatTL(outcome.amount)} çıktı, ${formatTL(seizure.seizedAmount)} icraya kesildi.`;
+      logSummary = `${formatGold(outcome.amount)} çıktı, ${formatGold(seizure.seizedAmount)} icraya kesildi.`;
     }
   } else if (outcome.type === 'ITEM') {
     const seizure = applyEnforcementSeizureOnEarning(nextDebts, outcome.amount);
@@ -1701,11 +1996,11 @@ export function openEnvelopeAction(
       nextStats.biggestSingleReward = outcome.amount;
     }
 
-    logAmountText = `+${formatTL(seizure.netGain)}`;
+    logAmountText = `+${formatGold(seizure.netGain)}`;
     logSummary =
       seizure.seizedAmount > 0
-        ? `Otomatik satış: ${formatTL(outcome.amount)} (${formatTL(seizure.seizedAmount)} icraya kesildi).`
-        : `Otomatik satıştan ${formatTL(outcome.amount)} nakit kazanıldı.`;
+        ? `Otomatik satış: ${formatGold(outcome.amount)} (${formatGold(seizure.seizedAmount)} icraya kesildi).`
+        : `Otomatik satıştan ${formatGold(outcome.amount)} nakit kazanıldı.`;
   } else if (outcome.type === 'DEBT') {
     const rate = outcome.interestRate ?? 0.04;
     const isTrafficDebt = outcome.title.includes('Trafik');
@@ -1733,7 +2028,7 @@ export function openEnvelopeAction(
     }
 
     logPositive = false;
-    logAmountText = `-${formatTL(outcome.amount)}`;
+    logAmountText = `-${formatGold(outcome.amount)}`;
     logSummary = `Günlük %${Math.round(rate * 100)} faizli borç eklendi.`;
   } else if (outcome.type === 'SURPRISE') {
     nextTodayCounts.surprise += 1;
@@ -1757,15 +2052,15 @@ export function openEnvelopeAction(
       if (outcome.amount > nextStats.biggestSingleReward) {
         nextStats.biggestSingleReward = outcome.amount;
       }
-      logAmountText = `+${formatTL(seizure.netGain)}`;
+      logAmountText = `+${formatGold(seizure.netGain)}`;
     } else if (kind === 'bank_bonus') {
       const minFloor = Math.round((1200 * getLevelEconomyMultiplier(state.level ?? 1)) / 100) * 100;
       const bonus = Math.max(minFloor, roundCurrency(nextBank * 0.15));
       outcome.amount = bonus;
       nextBank = roundCurrency(nextBank + bonus);
       nextStats.totalBankInterestEarned = roundCurrency(nextStats.totalBankInterestEarned + bonus);
-      logAmountText = `+${formatTL(bonus)}`;
-      logSummary = `Banka hesabına ${formatTL(bonus)} sadakat primi eklendi.`;
+      logAmountText = `+${formatGold(bonus)}`;
+      logSummary = `Banka hesabına ${formatGold(bonus)} sadakat primi eklendi.`;
     } else if (kind === 'debt_relief') {
       if (nextDebts.length > 0) {
         nextDebts.sort((a, b) => b.amount - a.amount);
@@ -1776,14 +2071,14 @@ export function openEnvelopeAction(
           nextDebts = nextDebts.slice(1);
         }
         outcome.amount = forgiven;
-        logAmountText = `-${formatTL(forgiven)} borç`;
-        logSummary = `${target.title} borcunun yarısı (${formatTL(forgiven)}) silindi.`;
+        logAmountText = `-${formatGold(forgiven)} borç`;
+        logSummary = `${target.title} borcunun yarısı (${formatGold(forgiven)}) silindi.`;
       } else {
         const cashBonus = Math.round((3500 * getLevelEconomyMultiplier(state.level ?? 1)) / 100) * 100;
         outcome.amount = cashBonus;
         nextCash = roundCurrency(nextCash + cashBonus);
-        logAmountText = `+${formatTL(cashBonus)}`;
-        logSummary = `Borcun olmadığı için ${formatTL(cashBonus)} nakit ödül verildi.`;
+        logAmountText = `+${formatGold(cashBonus)}`;
+        logSummary = `Borcun olmadığı için ${formatGold(cashBonus)} nakit ödül verildi.`;
       }
     } else if (kind === 'grace_period') {
       if (nextDebts.length > 0) {
@@ -1798,8 +2093,8 @@ export function openEnvelopeAction(
         const cashBonus = Math.round((2500 * getLevelEconomyMultiplier(state.level ?? 1)) / 100) * 100;
         outcome.amount = cashBonus;
         nextCash = roundCurrency(nextCash + cashBonus);
-        logAmountText = `+${formatTL(cashBonus)}`;
-        logSummary = `Borcun olmadığı için ${formatTL(cashBonus)} nakit ödül verildi.`;
+        logAmountText = `+${formatGold(cashBonus)}`;
+        logSummary = `Borcun olmadığı için ${formatGold(cashBonus)} nakit ödül verildi.`;
       }
     } else if (kind === 'traffic_fine') {
       const originalFine = outcome.amount;
@@ -1810,12 +2105,12 @@ export function openEnvelopeAction(
       if (nextCash >= discountedFine) {
         nextCash = roundCurrency(nextCash - discountedFine);
         outcome.amount = discountedFine;
-        outcome.subtitle = `%25 erken ödeme indirimiyle nakitten ödendi (Asıl: ${formatTL(originalFine)}).`;
+        outcome.subtitle = `%25 erken ödeme indirimiyle nakitten ödendi (Asıl: ${formatGold(originalFine)}).`;
         nextStats.totalTrafficFinesAmount = roundCurrency(
           (nextStats.totalTrafficFinesAmount ?? 0) + discountedFine
         );
-        logAmountText = `-${formatTL(discountedFine)}`;
-        logSummary = `%25 erken ödeme indirimiyle ${formatTL(discountedFine)} nakitten ödendi.`;
+        logAmountText = `-${formatGold(discountedFine)}`;
+        logSummary = `%25 erken ödeme indirimiyle ${formatGold(discountedFine)} nakitten ödendi.`;
       } else {
         nextDebts.push({
           id: uid('debt-tf'),
@@ -1834,15 +2129,15 @@ export function openEnvelopeAction(
         nextStats.totalTrafficFinesAmount = roundCurrency(
           (nextStats.totalTrafficFinesAmount ?? 0) + originalFine
         );
-        logAmountText = `-${formatTL(originalFine)}`;
-        logSummary = `Nakit yetersiz olduğu için ${formatTL(originalFine)} (%5 faiz) borç yazıldı.`;
+        logAmountText = `-${formatGold(originalFine)}`;
+        logSummary = `Nakit yetersiz olduğu için ${formatGold(originalFine)} (%5 faiz) borç yazıldı.`;
       }
     } else if (kind === 'rent_hike') {
       if (state.apartmentMode === 'live_in') {
         outcome.amount = 0;
         outcome.subtitle = 'Kendi evinde oturduğun için kira artışından etkilenmedin!';
         logPositive = true;
-        logAmountText = '0 TL';
+        logAmountText = '0 Gold';
         logSummary = 'Kendi evinde oturduğun için kira artışı uygulanmadı.';
       } else {
         const hikeRate = Math.min(MAX_RENT_HIKE_RATE, Math.max(0.01, outcome.rentHikeRate ?? 0.05));
@@ -1869,9 +2164,9 @@ export function openEnvelopeAction(
 
         if (nextCash >= diffFee) {
           nextCash = roundCurrency(nextCash - diffFee);
-          outcome.subtitle = `Kira ${formatTL(oldRent)} → ${formatTL(newRent)}/gün oldu · ${formatTL(diffFee)} fark nakitten düşüldü.`;
-          logAmountText = `-${formatTL(diffFee)}`;
-          logSummary = `Kira %${Math.round(hikeRate * 100)} arttı (${formatTL(oldRent)} → ${formatTL(newRent)}), fark ödendi.`;
+          outcome.subtitle = `Kira ${formatGold(oldRent)} → ${formatGold(newRent)}/gün oldu · ${formatGold(diffFee)} fark nakitten düşüldü.`;
+          logAmountText = `-${formatGold(diffFee)}`;
+          logSummary = `Kira %${Math.round(hikeRate * 100)} arttı (${formatGold(oldRent)} → ${formatGold(newRent)}), fark ödendi.`;
         } else {
           const leftover = roundCurrency(diffFee - nextCash);
           nextCash = 0;
@@ -1887,22 +2182,22 @@ export function openEnvelopeAction(
             createdDay: state.day,
             source: 'Kira Artışı',
           });
-          outcome.subtitle = `Kira ${formatTL(oldRent)} → ${formatTL(newRent)}/gün oldu · Fark borca eklendi.`;
+          outcome.subtitle = `Kira ${formatGold(oldRent)} → ${formatGold(newRent)}/gün oldu · Fark borca eklendi.`;
           nextStats.totalDebtIncurred = roundCurrency(nextStats.totalDebtIncurred + leftover);
-          logAmountText = `-${formatTL(diffFee)}`;
+          logAmountText = `-${formatGold(diffFee)}`;
           logSummary = `Kira %${Math.round(hikeRate * 100)} arttı, fark borç olarak yazıldı.`;
         }
       }
     } else if (kind === 'luxury_spouse' || kind === 'gambler_spouse') {
       const spouseType: SpouseType = kind === 'luxury_spouse' ? 'kokos' : 'kumarbaz';
-      const spouseName = spouseType === 'kokos' ? 'Kokoş Eş' : 'Kumarbaz Eş';
+      const spouseName = spouseType === 'kokos' ? 'Kokoş Eş' : 'Vurdumduymaz Eş';
       const deduction = deductFromHouseholdAccounts(
         nextCash,
         nextBank,
         nextDebts,
         outcome.amount,
         state.day,
-        spouseType === 'kokos' ? 'Kokoş Eş Harcama Borcu' : 'Kumarbaz Eş Kumar Borcu',
+        spouseType === 'kokos' ? 'Kokoş Eş Harcama Borcu' : 'Vurdumduymaz Eş Oyun Borcu',
         spouseName,
         spouseType === 'kokos' ? 0.04 : 0.05
       );
@@ -1954,18 +2249,298 @@ export function openEnvelopeAction(
       }
 
       logPositive = false;
-      logAmountText = `-${formatTL(outcome.amount)}`;
+      logAmountText = `-${formatGold(outcome.amount)}`;
       logSummary =
         spouseType === 'kokos'
-          ? `Kokoş Eş eve geldi! ${formatTL(outcome.amount)} hoş geldin alışverişi yaptı.`
-          : `Kumarbaz Eş eve geldi! ${formatTL(outcome.amount)} ilk bahis masrafı çıktı.`;
+          ? `Kokoş Eş eve geldi! ${formatGold(outcome.amount)} hoş geldin alışverişi yaptı.`
+          : `Vurdumduymaz Eş eve geldi! ${formatGold(outcome.amount)} ilk oyun masrafı çıktı.`;
+    } else if (kind === 'economic_crisis') {
+      // Stratejik koruma: Yüksek Kredi Notu (>=80) %25, Mülk sahipliği %15, Finans Caddesi Fethi %20 indirim sağlar
+      const creditShield = nextCreditScore >= 80 ? 0.25 : nextCreditScore >= 70 ? 0.1 : 0;
+      const propertyShield =
+        state.apartmentMode === 'live_in' || (state.propertyTier ?? 0) >= 2 ? 0.15 : 0;
+      const cityCrisisShield = (cityBuffs.crisisDamageReductionPct ?? 0) / 100;
+      const totalShield = Math.min(0.5, creditShield + propertyShield + cityCrisisShield);
+      const crisisCost =
+        totalShield > 0
+          ? Math.max(500, Math.round((outcome.amount * (1 - totalShield)) / 100) * 100)
+          : outcome.amount;
+      outcome.amount = crisisCost;
+      if (totalShield > 0) {
+        outcome.strategicTag = `Stratejik Kalkan (-%${Math.round(totalShield * 100)})`;
+      }
+
+      const deduction = deductFromHouseholdAccounts(
+        nextCash,
+        nextBank,
+        nextDebts,
+        crisisCost,
+        state.day,
+        'Ekonomik Kriz Yükümlülüğü',
+        'Ekonomik Kriz',
+        0.06
+      );
+      nextCash = deduction.nextCash;
+      nextBank = deduction.nextBank;
+      nextDebts = deduction.nextDebts;
+
+      const paidImmediate = roundCurrency(deduction.paidFromCash + deduction.paidFromBank);
+      if (paidImmediate > 0) {
+        nextStats.totalExpensesPaid = roundCurrency(nextStats.totalExpensesPaid + paidImmediate);
+      }
+      if (deduction.addedAsDebt > 0) {
+        nextStats.totalDebtIncurred = roundCurrency(
+          nextStats.totalDebtIncurred + deduction.addedAsDebt
+        );
+      }
+
+      logPositive = false;
+      logAmountText = `-${formatGold(crisisCost)}`;
+      const shieldNote =
+        totalShield > 0 ? ` (%${Math.round(totalShield * 100)} kalkan indirimi uygulandı)` : '';
+      if (deduction.addedAsDebt > 0) {
+        logSummary = `Kriz kesintisi${shieldNote}: ${formatGold(
+          paidImmediate
+        )} hesaplardan düştü, kalan ${formatGold(deduction.addedAsDebt)} (%6 faiz) borca yazıldı.`;
+      } else {
+        logSummary = `Ekonomik kriz kesintisi${shieldNote} (${formatGold(
+          crisisCost
+        )}) hesaplardan tahsil edildi.`;
+      }
+    } else if (kind === 'market_shift') {
+      const targetMarket = outcome.marketShiftTo ?? 'RECESSION';
+      nextMarketCondition = targetMarket;
+      const marketMeta = getMarketConditionMeta(targetMarket);
+      const isPositiveShift = targetMarket === 'BOOM' || targetMarket === 'NORMAL';
+      outcome.isPositiveOutcome = isPositiveShift;
+
+      if (isPositiveShift) {
+        const seizure = applyEnforcementSeizureOnEarning(nextDebts, outcome.amount);
+        nextDebts = seizure.updatedDebts;
+        nextCash = roundCurrency(nextCash + seizure.netGain);
+        outcome.seizedAmount = seizure.seizedAmount;
+        outcome.netCashAdded = seizure.netGain;
+        nextCreditScore = clampCreditScore(nextCreditScore + 2);
+        nextStats.totalCashEarnedFromEnvelopes = roundCurrency(
+          nextStats.totalCashEarnedFromEnvelopes + outcome.amount
+        );
+        nextStats.totalSeizedByEnforcement = roundCurrency(
+          nextStats.totalSeizedByEnforcement + seizure.seizedAmount
+        );
+        nextStats.totalDebtPaid = roundCurrency(nextStats.totalDebtPaid + seizure.seizedAmount);
+        outcome.strategicTag = `Piyasa → ${marketMeta.shortLabel} · Kredi +2`;
+        logPositive = true;
+        logAmountText = `+${formatGold(seizure.netGain)}`;
+        logSummary = `Piyasa ${marketMeta.label} moduna geçti! +${formatGold(
+          seizure.netGain
+        )} teşvik nakdi ve +2 Kredi Notu alındı.`;
+      } else {
+        const deduction = deductFromHouseholdAccounts(
+          nextCash,
+          nextBank,
+          nextDebts,
+          outcome.amount,
+          state.day,
+          'Piyasa Şoku Farkı',
+          'Piyasa Şoku',
+          0.05
+        );
+        nextCash = deduction.nextCash;
+        nextBank = deduction.nextBank;
+        nextDebts = deduction.nextDebts;
+        const paidImmediate = roundCurrency(deduction.paidFromCash + deduction.paidFromBank);
+        if (paidImmediate > 0) {
+          nextStats.totalExpensesPaid = roundCurrency(nextStats.totalExpensesPaid + paidImmediate);
+        }
+        if (deduction.addedAsDebt > 0) {
+          nextStats.totalDebtIncurred = roundCurrency(
+            nextStats.totalDebtIncurred + deduction.addedAsDebt
+          );
+        }
+        outcome.strategicTag = `Piyasa → ${marketMeta.shortLabel}`;
+        logPositive = false;
+        logAmountText = `-${formatGold(outcome.amount)}`;
+        logSummary = `Bugünkü piyasa "${marketMeta.label}" moduna döndü ve ${formatGold(
+          outcome.amount
+        )} şok maliyeti kesildi.`;
+      }
+    } else if (kind === 'crisis_hedge') {
+      const econ = getLevelEconomyMultiplier(state.level ?? 1);
+      const isCrisisActive =
+        nextMarketCondition === 'CRISIS' ||
+        nextMarketCondition === 'RECESSION' ||
+        nextMarketCondition === 'TAX_AUDIT';
+      let grossGain = outcome.amount;
+
+      if (outcome.crisisScenarioId === 'hedge_bank') {
+        const rate = isCrisisActive ? 0.16 : 0.11;
+        const maxCap = Math.round((24000 * econ) / 100) * 100;
+        const bankYield = Math.min(maxCap, roundCurrency(nextBank * rate));
+        grossGain = Math.max(outcome.amount, bankYield);
+        outcome.amount = grossGain;
+        outcome.strategicTag = isCrisisActive
+          ? `Kriz Hedge (%${Math.round(rate * 100)} Banka)`
+          : `Banka Hedge (%${Math.round(rate * 100)})`;
+      } else {
+        const bonusMult = isCrisisActive ? 1.35 : 1;
+        grossGain = Math.round((outcome.amount * bonusMult) / 100) * 100;
+        outcome.amount = grossGain;
+        nextCreditScore = clampCreditScore(nextCreditScore + 3);
+        outcome.strategicTag = isCrisisActive
+          ? 'Kriz Fırsatı (+%35) · Kredi +3'
+          : 'Stratejik Kazanç · Kredi +3';
+      }
+
+      const seizure = applyEnforcementSeizureOnEarning(nextDebts, grossGain);
+      nextDebts = seizure.updatedDebts;
+      nextCash = roundCurrency(nextCash + seizure.netGain);
+      outcome.seizedAmount = seizure.seizedAmount;
+      outcome.netCashAdded = seizure.netGain;
+      outcome.isPositiveOutcome = true;
+
+      nextStats.totalCashEarnedFromEnvelopes = roundCurrency(
+        nextStats.totalCashEarnedFromEnvelopes + grossGain
+      );
+      nextStats.totalSeizedByEnforcement = roundCurrency(
+        nextStats.totalSeizedByEnforcement + seizure.seizedAmount
+      );
+      nextStats.totalDebtPaid = roundCurrency(nextStats.totalDebtPaid + seizure.seizedAmount);
+      if (grossGain > nextStats.biggestSingleReward) {
+        nextStats.biggestSingleReward = grossGain;
+      }
+
+      logPositive = true;
+      logAmountText = `+${formatGold(seizure.netGain)}`;
+      logSummary =
+        outcome.crisisScenarioId === 'hedge_bank'
+          ? `Banka rezervin sayesinde ${formatGold(seizure.netGain)} stratejik hedge kârı elde edildi!`
+          : `Kriz fırsatından ${formatGold(seizure.netGain)} kâr ve +3 Kredi Notu kazanıldı!`;
+    } else if (kind === 'credit_crunch') {
+      const totalActiveDebt = getTotalDebt(nextDebts);
+      if (totalActiveDebt <= 0.01) {
+        // Borçsuz oyuncu kredi sıkılaşmasını fırsata çevirir!
+        const econ = getLevelEconomyMultiplier(state.level ?? 1);
+        const bonus = Math.max(outcome.amount, Math.round((3200 * econ) / 100) * 100);
+        outcome.amount = bonus;
+        outcome.netCashAdded = bonus;
+        outcome.isPositiveOutcome = true;
+        outcome.title = 'Borçsuz Patron: Kredibilite Primi';
+        outcome.subtitle =
+          'Piyasada kredi sıkılaşırken borçsuz bilançon ödüllendirildi! Nakit prim ve +3 Kredi Notu kazandın.';
+        outcome.strategicTag = 'Borçsuz Avantaj! Kredi +3';
+        nextCash = roundCurrency(nextCash + bonus);
+        nextCreditScore = clampCreditScore(nextCreditScore + 3);
+        nextStats.totalCashEarnedFromEnvelopes = roundCurrency(
+          nextStats.totalCashEarnedFromEnvelopes + bonus
+        );
+        logPositive = true;
+        logAmountText = `+${formatGold(bonus)}`;
+        logSummary = `Borçsuz olduğun için kredi sıkılaşmasından ${formatGold(
+          bonus
+        )} prim ve +3 Kredi Notu kazandın!`;
+      } else {
+        const econ = getLevelEconomyMultiplier(state.level ?? 1);
+        const marginCap = Math.round((18000 * econ) / 100) * 100;
+        const marginCall = Math.min(
+          marginCap,
+          Math.max(outcome.amount, Math.round((totalActiveDebt * 0.14) / 100) * 100)
+        );
+        outcome.amount = marginCall;
+        outcome.isPositiveOutcome = false;
+        outcome.strategicTag = 'Borç Faizi +%1 · Kredi -3';
+        nextCreditScore = clampCreditScore(nextCreditScore - 3);
+        nextDebts = nextDebts.map((d) => ({
+          ...d,
+          dailyInterestRate: Math.min(0.12, roundCurrency(d.dailyInterestRate + 0.01)),
+        }));
+
+        const deduction = deductFromHouseholdAccounts(
+          nextCash,
+          nextBank,
+          nextDebts,
+          marginCall,
+          state.day,
+          'Kredi Sıkılaşması Teminatı',
+          'Kredi Sıkılaşması',
+          0.06
+        );
+        nextCash = deduction.nextCash;
+        nextBank = deduction.nextBank;
+        nextDebts = deduction.nextDebts;
+
+        const paidImmediate = roundCurrency(deduction.paidFromCash + deduction.paidFromBank);
+        if (paidImmediate > 0) {
+          nextStats.totalExpensesPaid = roundCurrency(nextStats.totalExpensesPaid + paidImmediate);
+        }
+        if (deduction.addedAsDebt > 0) {
+          nextStats.totalDebtIncurred = roundCurrency(
+            nextStats.totalDebtIncurred + deduction.addedAsDebt
+          );
+        }
+
+        logPositive = false;
+        logAmountText = `-${formatGold(marginCall)}`;
+        logSummary = `Kredi sıkılaşması: ${formatGold(
+          marginCall
+        )} teminat kesildi, aktif borç faizleri +%1 arttı ve Kredi Notu -3 düştü.`;
+      }
+    } else if (kind === 'liquidity_freeze') {
+      const econ = getLevelEconomyMultiplier(state.level ?? 1);
+      const maxCap = Math.round((22000 * econ) / 100) * 100;
+      const cashErosionBase = Math.min(
+        maxCap,
+        Math.max(outcome.amount, Math.round((nextCash * 0.1) / 100) * 100)
+      );
+      const creditDiscount = nextCreditScore >= 75 ? 0.35 : 0;
+      const finalErosion = Math.max(
+        500,
+        Math.round((cashErosionBase * (1 - creditDiscount)) / 100) * 100
+      );
+      outcome.amount = finalErosion;
+      outcome.isPositiveOutcome = false;
+      outcome.strategicTag =
+        creditDiscount > 0 ? 'Yüksek Kredi -%35 · Nakit Erimesi' : 'Açık Nakit %10 Eridi';
+
+      if (nextCash >= finalErosion) {
+        nextCash = roundCurrency(nextCash - finalErosion);
+        nextStats.totalExpensesPaid = roundCurrency(nextStats.totalExpensesPaid + finalErosion);
+        logSummary = `Enflasyon şoku açık nakdinden ${formatGold(finalErosion)} eritti${
+          creditDiscount > 0 ? ' (Yüksek Kredi Notu ile %35 indirimli)' : ''
+        }. Bankadaki paran korundu.`;
+      } else {
+        const deduction = deductFromHouseholdAccounts(
+          nextCash,
+          nextBank,
+          nextDebts,
+          finalErosion,
+          state.day,
+          'Enflasyon & Likidite Açığı',
+          'Enflasyon Şoku',
+          0.05
+        );
+        nextCash = deduction.nextCash;
+        nextBank = deduction.nextBank;
+        nextDebts = deduction.nextDebts;
+        const paidImmediate = roundCurrency(deduction.paidFromCash + deduction.paidFromBank);
+        if (paidImmediate > 0) {
+          nextStats.totalExpensesPaid = roundCurrency(nextStats.totalExpensesPaid + paidImmediate);
+        }
+        if (deduction.addedAsDebt > 0) {
+          nextStats.totalDebtIncurred = roundCurrency(
+            nextStats.totalDebtIncurred + deduction.addedAsDebt
+          );
+        }
+        logSummary = `Enflasyon şoku ${formatGold(finalErosion)} maliyet çıkardı.`;
+      }
+      logPositive = false;
+      logAmountText = `-${formatGold(finalErosion)}`;
     } else if (kind === 'penalty') {
       const penalty = outcome.amount;
       logPositive = false;
       if (nextCash >= penalty) {
         nextCash = roundCurrency(nextCash - penalty);
-        logAmountText = `-${formatTL(penalty)}`;
-        logSummary = `${formatTL(penalty)} nakit bakiyeden düşüldü.`;
+        logAmountText = `-${formatGold(penalty)}`;
+        logSummary = `${formatGold(penalty)} nakit bakiyeden düşüldü.`;
       } else {
         const paidCash = nextCash;
         const leftover = roundCurrency(penalty - paidCash);
@@ -1983,8 +2558,8 @@ export function openEnvelopeAction(
           source: 'Sürpriz',
         });
         nextStats.totalDebtIncurred = roundCurrency(nextStats.totalDebtIncurred + leftover);
-        logAmountText = `-${formatTL(penalty)}`;
-        logSummary = `Nakit yetersiz olduğu için ${formatTL(leftover)} borç olarak yazıldı.`;
+        logAmountText = `-${formatGold(penalty)}`;
+        logSummary = `Nakit yetersiz olduğu için ${formatGold(leftover)} borç olarak yazıldı.`;
       }
     }
   }
@@ -2012,12 +2587,20 @@ export function openEnvelopeAction(
     outcome.type === 'CASH' || outcome.type === 'ITEM'
       ? outcome.netCashAdded ?? outcome.amount
       : outcome.type === 'SURPRISE' &&
-        (outcome.surpriseKind === 'jackpot' || outcome.surpriseKind === 'tax_refund')
+        (outcome.surpriseKind === 'jackpot' ||
+          outcome.surpriseKind === 'tax_refund' ||
+          outcome.surpriseKind === 'crisis_hedge' ||
+          ((outcome.surpriseKind === 'market_shift' || outcome.surpriseKind === 'credit_crunch') &&
+            outcome.isPositiveOutcome))
       ? outcome.netCashAdded ?? outcome.amount
       : 0;
 
   const curTier = getLevelTierIndex(state.level ?? 1);
-  const earnedXp = logPositive ? 105 + curTier * 22 : 65 + curTier * 14;
+  const baseEarnedXp = logPositive ? 105 + curTier * 22 : 65 + curTier * 14;
+  const earnedXp =
+    cityBuffs.xpBonusPct > 0
+      ? Math.round(baseEarnedXp * (1 + cityBuffs.xpBonusPct / 100))
+      : baseEarnedXp;
   const xpRes = applyXpGain(state.xp ?? 0, state.level ?? 1, earnedXp);
   nextCash = roundCurrency(nextCash + xpRes.levelUpBonusCash);
 
@@ -2034,6 +2617,8 @@ export function openEnvelopeAction(
     bankBalance: nextBank,
     rentMultiplier: nextRentMultiplier,
     lastRentHikeDay: nextLastRentHikeDay,
+    marketCondition: nextMarketCondition,
+    creditScore: nextCreditScore,
     xp: xpRes.xp,
     level: xpRes.level,
     dailyTasks: updatedTasks,
@@ -2044,6 +2629,8 @@ export function openEnvelopeAction(
     todayCounts: nextTodayCounts,
     stats: {
       ...nextStats,
+      marketCondition: nextMarketCondition,
+      creditScore: nextCreditScore,
       energy: nextEnergy,
       energyLastUpdatedAt: nextEnergyUpdatedAt,
     },
@@ -2155,9 +2742,9 @@ function triggerScheduledSpouseEvent(state: GameState): GameState {
   };
 
   const parts: string[] = [];
-  if (paidFromCash > 0) parts.push(`${formatTL(paidFromCash)} nakit`);
-  if (paidFromBank > 0) parts.push(`${formatTL(paidFromBank)} banka`);
-  if (addedAsDebt > 0) parts.push(`${formatTL(addedAsDebt)} borç`);
+  if (paidFromCash > 0) parts.push(`${formatGold(paidFromCash)} nakit`);
+  if (paidFromBank > 0) parts.push(`${formatGold(paidFromBank)} banka`);
+  if (addedAsDebt > 0) parts.push(`${formatGold(addedAsDebt)} borç`);
 
   const newLog = {
     id: uid('log-sp'),
@@ -2168,7 +2755,7 @@ function triggerScheduledSpouseEvent(state: GameState): GameState {
     summary: picked.forceDebt
       ? `Yeni borç yazıldı (${parts.join(' · ')}).`
       : `Hesaptan düşüldü (${parts.join(' · ')}).`,
-    amountText: `-${formatTL(amount)}`,
+    amountText: `-${formatGold(amount)}`,
     isPositive: false,
   };
 
@@ -2246,17 +2833,31 @@ export function runEndOfDaySequence(state: GameState): GameState {
     netWorth: getNetWorth(state),
   };
 
-  // 1. Banka faizi hesaplanır (bileşik %2)
-  const bankInterestEarned = roundCurrency(state.bankBalance * state.bankInterestRate);
+  const currentMarket = state.marketCondition ?? 'NORMAL';
+
+  const citySummary = getCityPortfolioSummary(state.cityDomination, currentMarket);
+
+  // 1. Banka faizi hesaplanır (Ekonomik Kriz günlerinde faiz yarılanır; Finans Caddesi fethi +%20 destekler)
+  const cityBankMult = 1 + citySummary.bankInterestBonusPct / 100;
+  const effectiveBankRate =
+    (currentMarket === 'CRISIS' ? state.bankInterestRate * 0.5 : state.bankInterestRate) *
+    cityBankMult;
+  const bankInterestEarned = roundCurrency(state.bankBalance * effectiveBankRate);
   let nextBank = roundCurrency(state.bankBalance + bankInterestEarned);
   if (bankInterestEarned > 0) {
-    dailyEvents.push(`Bankadan ${formatTL(bankInterestEarned, true)} günlük bileşik faiz kazanıldı.`);
+    dailyEvents.push(
+      currentMarket === 'CRISIS'
+        ? `Bankadan ${formatGold(bankInterestEarned, true)} faiz kazanıldı (Kriz nedeniyle %50 düşük oran).`
+        : `Bankadan ${formatGold(bankInterestEarned, true)} günlük bileşik faiz kazanıldı.`
+    );
   }
 
-  // 2. Borç faizleri hesaplanır
+  // 2. Borç faizleri hesaplanır (Krizde +%50, Durgunlukta +%20 ek faiz baskısı)
+  const debtCrisisMult =
+    currentMarket === 'CRISIS' ? 1.5 : currentMarket === 'RECESSION' ? 1.2 : 1;
   let debtInterestAdded = 0;
   let nextDebts: DebtItem[] = state.debts.map((debt) => {
-    const interest = roundCurrency(debt.amount * debt.dailyInterestRate);
+    const interest = roundCurrency(debt.amount * debt.dailyInterestRate * debtCrisisMult);
     debtInterestAdded = roundCurrency(debtInterestAdded + interest);
     return {
       ...debt,
@@ -2267,7 +2868,15 @@ export function runEndOfDaySequence(state: GameState): GameState {
   });
 
   if (debtInterestAdded > 0) {
-    dailyEvents.push(`Ödenmeyen borçlara toplam ${formatTL(debtInterestAdded, true)} faiz işlendi.`);
+    const crisisNote =
+      currentMarket === 'CRISIS'
+        ? ' (Ekonomik Kriz +%50 faiz yükü)'
+        : currentMarket === 'RECESSION'
+        ? ' (Durgunluk +%20 faiz yükü)'
+        : '';
+    dailyEvents.push(
+      `Ödenmeyen borçlara toplam ${formatGold(debtInterestAdded, true)} faiz işlendi${crisisNote}.`
+    );
   }
 
   // 2b. Mülk geliri / kira muafiyeti uygulanır
@@ -2300,7 +2909,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
     if (apartmentRentEarned > 0) {
       nextCash = roundCurrency(nextCash + apartmentRentEarned);
       dailyEvents.push(
-        `Gayrimenkul Kira Geliri: ${formatTL(apartmentRentEarned, true)} nakit bakiyene eklendi.`
+        `Gayrimenkul Kira Geliri: ${formatGold(apartmentRentEarned, true)} nakit bakiyene eklendi.`
       );
     }
   }
@@ -2338,7 +2947,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
       if (ventureReport.netDelta >= 0) {
         nextCash = roundCurrency(nextCash + ventureReport.netDelta);
         dailyEvents.push(
-          `${nextVenture.name} (${ventureReport.eventBadge}): +${formatTL(ventureReport.netDelta)} net kâr!`
+          `${nextVenture.name} (${ventureReport.eventBadge}): +${formatGold(ventureReport.netDelta)} net kâr!`
         );
       } else {
         const lossAbs = Math.abs(ventureReport.netDelta);
@@ -2357,8 +2966,8 @@ export function runEndOfDaySequence(state: GameState): GameState {
         nextDebts = deduction.nextDebts;
         ventureAddedDebt = deduction.addedAsDebt;
         dailyEvents.push(
-          `${nextVenture.name} (${ventureReport.eventBadge}): -${formatTL(lossAbs)} zarar${
-            ventureAddedDebt > 0 ? ` (${formatTL(ventureAddedDebt)} borca eklendi)` : ''
+          `${nextVenture.name} (${ventureReport.eventBadge}): -${formatGold(lossAbs)} zarar${
+            ventureAddedDebt > 0 ? ` (${formatGold(ventureAddedDebt)} borca eklendi)` : ''
           }.`
         );
       }
@@ -2398,7 +3007,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
     } else if (turn.profitAdded > 0) {
       mysteryFundProfit = turn.profitAdded;
       dailyEvents.push(
-        `Gizemli Özel Fon (${turn.dayIndex}/3. Gün): +${formatTL(turn.profitAdded)} kâr birikti (Fon Değeri: ${formatTL(nextMysteryFund.currentBalance)}).`
+        `Gizemli Özel Fon (${turn.dayIndex}/3. Gün): +${formatGold(turn.profitAdded)} kâr birikti (Fon Değeri: ${formatGold(nextMysteryFund.currentBalance)}).`
       );
     }
   }
@@ -2428,13 +3037,46 @@ export function runEndOfDaySequence(state: GameState): GameState {
     };
     nextSpouses = [];
     dailyEvents.push(
-      `BOŞANMA DAVASI (${nextDay}. Gün): ${spouseName} tüm birikiminin %80'ini (${formatTL(
+      `BOŞANMA DAVASI (${nextDay}. Gün): ${spouseName} tüm birikiminin %80'ini (${formatGold(
         divorceTakenTotal
       )}) nafaka ve mal paylaşımı olarak aldı!`
     );
   }
 
-  // 2f. 55. Gün Türkiye Şehir Yönetimi Bölümü Kilidi, Şehir Bazlı Ekonomik Şok & Gelir Birikimi (100. güne kadar devam)
+  // 2e-bis. 25. Gün Şehir Hakimiyeti Bölümü, Günlük Şehir Temettüsü ve 55. Gün Türkiye Geçiş Kapısı
+  let nextCityDomination: CityDominationState | null = state.cityDomination ?? null;
+  let cityIncomeEarned = 0;
+  let cityUnlockedToday = false;
+  let cityBlockedTurkeyHint = false;
+
+  if (nextCityDomination?.unlocked && citySummary.effectiveDailyDividend > 0) {
+    cityIncomeEarned = citySummary.effectiveDailyDividend;
+    nextCash = roundCurrency(nextCash + cityIncomeEarned);
+    nextCityDomination = {
+      ...nextCityDomination,
+      totalIncomeCollected: roundCurrency(
+        nextCityDomination.totalIncomeCollected + cityIncomeEarned
+      ),
+    };
+    const isCrisisBoost =
+      (currentMarket === 'CRISIS' || currentMarket === 'RECESSION') &&
+      citySummary.crisisShieldBonusPct > 0;
+    dailyEvents.push(
+      `Şehir Hakimiyeti Temettüsü (${citySummary.conqueredCount}/6 Bölge): +${formatGold(
+        cityIncomeEarned
+      )} nakit eklendi${isCrisisBoost ? ' (Sanayi Kriz Koruması +%25)' : ''}.`
+    );
+  }
+
+  if (nextDay >= CITY_UNLOCK_DAY && !nextCityDomination?.unlocked) {
+    nextCityDomination = createInitialCityState(nextDay);
+    cityUnlockedToday = true;
+    dailyEvents.push(
+      `${CITY_UNLOCK_DAY}. GÜN · YENİ BÖLÜM AÇILDI: Şehir Hakimiyeti başladı! 6 bölgeyi fethedenler Türkiye Haritasına geçmeye hak kazanacak.`
+    );
+  }
+
+  // 2f. 55. Gün Türkiye Şehir Yönetimi Bölümü Kilidi (Şehir Hakimiyeti 6/6 Tamamlanmalı), Ekonomik Şok & Gelir Birikimi
   let nextTurkey: TurkeyState | null = state.turkey ?? null;
   let nextRecentLogs = [...state.recentLogs];
   let turkeyUnlockedToday = false;
@@ -2466,7 +3108,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
     turkeyIncomeAccrued = accruedRes.accrued;
     if (turkeyIncomeAccrued > 0) {
       dailyEvents.push(
-        `Türkiye Şehir Gelirleri: +${formatTL(turkeyIncomeAccrued)} toplanmayı bekleyen gelir birikti.`
+        `Türkiye Şehir Gelirleri: +${formatGold(turkeyIncomeAccrued)} toplanmayı bekleyen gelir birikti.`
       );
     }
 
@@ -2494,7 +3136,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
       if (turkeyBotReport) {
         if (turkeyBotReport.upgradesCount > 0) {
           dailyEvents.push(
-            `${turkeyBotReport.botName}: ${turkeyBotReport.summary} (Harcanan: ${formatTL(
+            `${turkeyBotReport.botName}: ${turkeyBotReport.summary} (Harcanan: ${formatGold(
               turkeyBotReport.investmentCost + turkeyBotReport.commissionCost
             )})`
           );
@@ -2506,11 +3148,18 @@ export function runEndOfDaySequence(state: GameState): GameState {
   }
 
   if (nextDay >= TURKEY_UNLOCK_DAY && !nextTurkey?.unlocked) {
-    nextTurkey = createInitialTurkeyState(nextDay);
-    turkeyUnlockedToday = true;
-    dailyEvents.push(
-      `55. GÜN · YENİ BÖLÜM AÇILDI: Türkiye Şehir Yönetimi kilidi açıldı! Günler ${MAX_GAME_DAY}. güne kadar devam edecek.`
-    );
+    if (isCityDominationCompleted(nextCityDomination)) {
+      nextTurkey = createInitialTurkeyState(nextDay);
+      turkeyUnlockedToday = true;
+      dailyEvents.push(
+        `${nextDay}. GÜN · YENİ BÖLÜM AÇILDI: Şehir Hakimiyeti tamamlandı ve Türkiye Şehir Yönetimi kilidi açıldı!`
+      );
+    } else {
+      cityBlockedTurkeyHint = true;
+      dailyEvents.push(
+        `${nextDay}. GÜN · TÜRKİYE KAPISI: Türkiye Haritasını açmak için Şehir Hakimiyeti'ndeki 6 bölgeyi fethetmelisin!`
+      );
+    }
   }
 
   if (nextDay >= MAX_GAME_DAY && nextTurkey && !nextTurkey.day100Completed) {
@@ -2562,7 +3211,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
       source: 'Günlük Gider',
     });
     dailyEvents.push(
-      `Nakit yetersiz olduğu için ${formatTL(expensesUnpaidDebtCreated)} gider borca eklendi.`
+      `Nakit yetersiz olduğu için ${formatGold(expensesUnpaidDebtCreated)} gider borca eklendi.`
     );
   }
 
@@ -2588,7 +3237,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
       trafficFinePaidCash = discountedFine;
       trafficFineAmount = discountedFine;
       dailyEvents.push(
-        `${trafficFineTitle}: %25 erken ödeme indirimiyle ${formatTL(discountedFine)} nakitten ödendi.`
+        `${trafficFineTitle}: %25 erken ödeme indirimiyle ${formatGold(discountedFine)} nakitten ödendi.`
       );
     } else {
       trafficFineAddedDebt = rawFine;
@@ -2606,7 +3255,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
         source: 'Trafik Cezası',
       });
       dailyEvents.push(
-        `${trafficFineTitle}: Nakit yetersiz olduğu için ${formatTL(rawFine)} (%5 faiz) borca eklendi.`
+        `${trafficFineTitle}: Nakit yetersiz olduğu için ${formatGold(rawFine)} (%5 faiz) borca eklendi.`
       );
     }
   }
@@ -2678,17 +3327,17 @@ export function runEndOfDaySequence(state: GameState): GameState {
         .filter((d) => d.amount > 0.01);
 
       dailyEvents.push(
-        `İcra tahsilatı: nakitten ${formatTL(fromCash)}, bankadan ${formatTL(fromBank)} kesildi.`
+        `İcra tahsilatı: nakitten ${formatGold(fromCash)}, bankadan ${formatGold(fromBank)} kesildi.`
       );
     }
   }
 
-  // 4b. Varlık bakım ve servet vergisi (50.000 TL üzeri net varlık için)
-  const currentMarket = state.marketCondition ?? 'NORMAL';
+  // 4b. Varlık bakım ve servet vergisi (50.000 Gold üzeri net varlık için)
   const netWorthBeforeTax = roundCurrency(nextCash + nextBank - getTotalDebt(nextDebts));
   let wealthTaxPaid = 0;
   if (netWorthBeforeTax > 50000) {
-    const taxRate = currentMarket === 'TAX_AUDIT' ? 0.035 : 0.015;
+    const taxRate =
+      currentMarket === 'CRISIS' ? 0.04 : currentMarket === 'TAX_AUDIT' ? 0.035 : 0.015;
     const rawTax = Math.min(35000, Math.round(((netWorthBeforeTax - 50000) * taxRate) / 10) * 10);
     if (rawTax > 0) {
       const fromCash = Math.min(nextCash, rawTax);
@@ -2698,9 +3347,13 @@ export function runEndOfDaySequence(state: GameState): GameState {
       nextBank = roundCurrency(nextBank - fromBank);
       wealthTaxPaid = roundCurrency(fromCash + fromBank);
       if (wealthTaxPaid > 0) {
-        dailyEvents.push(
-          `Varlık Bakım Vergisi (${currentMarket === 'TAX_AUDIT' ? '%3.5 Denetim' : '%1.5'}): ${formatTL(wealthTaxPaid)} kesildi.`
-        );
+        const taxLabel =
+          currentMarket === 'CRISIS'
+            ? '%4.0 Kriz Dayanışma'
+            : currentMarket === 'TAX_AUDIT'
+            ? '%3.5 Denetim'
+            : '%1.5';
+        dailyEvents.push(`Varlık Bakım Vergisi (${taxLabel}): ${formatGold(wealthTaxPaid)} kesildi.`);
       }
     }
   }
@@ -2724,11 +3377,20 @@ export function runEndOfDaySequence(state: GameState): GameState {
     dailyEvents.push(`Ödeme aksaklığı nedeniyle Kredi Notun ${creditDelta} düştü (${nextCreditScore}/100).`);
   }
 
-  // 4d. Ertesi günün piyasa koşulu
+  // 4d. Ertesi günün piyasa koşulu & 20. gün kriz dönemi uyarısı
+  if (nextDay === 20) {
+    dailyEvents.push(
+      '20. GÜN · EKONOMİK DALGA UYARISI: Bugünden itibaren rastgele ekonomik kriz olayları ve piyasa dalgalanmaları sıklaşacak!'
+    );
+  }
   const nextMarketCondition = rollNextMarketCondition(nextDay);
   if (nextMarketCondition !== 'NORMAL') {
     const meta = getMarketConditionMeta(nextMarketCondition);
-    dailyEvents.push(`${nextDay}. Gün Piyasa Tahmini: ${meta.label} — ${meta.description}`);
+    dailyEvents.push(
+      nextMarketCondition === 'CRISIS'
+        ? `KRİZ ALARMI (${nextDay}. Gün): ${meta.label} — ${meta.description}`
+        : `${nextDay}. Gün Piyasa Tahmini: ${meta.label} — ${meta.description}`
+    );
   }
 
   // 5. İstatistik ve geçmiş güncellemesi
@@ -2772,6 +3434,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
     divorceEvent: nextDivorceEvent,
     collapsedVentureSummary: state.collapsedVentureSummary ?? null,
     finalBankruptcy: null,
+    cityDomination: nextCityDomination,
     turkey: nextTurkey,
     unclaimedQuestArchive: mergeArchivedQuestRewards(
       state.stats.unclaimedQuestArchive ?? [],
@@ -2834,6 +3497,9 @@ export function runEndOfDaySequence(state: GameState): GameState {
     turkeyShockStarted,
     turkeyShockExpiredTitle,
     turkeyBotReport,
+    cityIncomeEarned: cityIncomeEarned > 0 ? cityIncomeEarned : undefined,
+    cityUnlockedToday,
+    cityBlockedTurkeyHint,
     day100ReachedToday,
     todayCounts: state.todayCounts ?? { cash: 0, item: 0, debt: 0, surprise: 0 },
     dailyEvents,
@@ -2871,6 +3537,7 @@ export function runEndOfDaySequence(state: GameState): GameState {
     divorceEvent: nextDivorceEvent,
     collapsedVentureSummary: state.collapsedVentureSummary ?? null,
     finalBankruptcy: null,
+    cityDomination: nextCityDomination,
     turkey: nextTurkey,
     xp: dayXpRes.xp,
     level: dayXpRes.level,
@@ -3082,9 +3749,9 @@ export function claimDailyTaskAction(state: GameState, taskId: string): GameStat
     title: `Görev Ödülü: ${task.title}`,
     summary:
       seizure.seizedAmount > 0
-        ? `${formatTL(task.rewardCash)} kazanıldı, ${formatTL(seizure.seizedAmount)} icraya kesildi.`
-        : `+${task.rewardXp} XP ve ${formatTL(seizure.netGain)} nakit ödül alındı.`,
-    amountText: `+${formatTL(seizure.netGain)}`,
+        ? `${formatGold(task.rewardCash)} kazanıldı, ${formatGold(seizure.seizedAmount)} icraya kesildi.`
+        : `+${task.rewardXp} XP ve ${formatGold(seizure.netGain)} nakit ödül alındı.`,
+    amountText: `+${formatGold(seizure.netGain)}`,
     isPositive: true,
   };
 
@@ -3133,9 +3800,9 @@ export function claimAllDailyTasksAction(state: GameState): GameState {
         : `${summary.totalCount} Görev Ödülü Toplu Alındı`,
     summary:
       seizure.seizedAmount > 0
-        ? `${summary.totalCount} görevden ${formatTL(summary.totalCash)} kazanıldı (+${summary.totalXp} XP), ${formatTL(seizure.seizedAmount)} icraya kesildi.`
-        : `${summary.totalCount} görev ödülü toplandı: +${formatTL(seizure.netGain)} ve +${summary.totalXp} XP.`,
-    amountText: `+${formatTL(seizure.netGain)}`,
+        ? `${summary.totalCount} görevden ${formatGold(summary.totalCash)} kazanıldı (+${summary.totalXp} XP), ${formatGold(seizure.seizedAmount)} icraya kesildi.`
+        : `${summary.totalCount} görev ödülü toplandı: +${formatGold(seizure.netGain)} ve +${summary.totalXp} XP.`,
+    amountText: `+${formatGold(seizure.netGain)}`,
     isPositive: true,
   };
 
@@ -3295,9 +3962,9 @@ export function claimDailyGiftAction(state: GameState): {
     title: label,
     summary:
       seizure.seizedAmount > 0
-        ? `${breakdownText}: ${formatTL(totalGrossCash)} (+${totalRewardXp} XP${energyGained > 0 ? `, +${energyGained} Enerji` : ''}), ${formatTL(seizure.seizedAmount)} icraya kesildi.`
-        : `${breakdownText} toplandı: ${formatTL(seizure.netGain)}, +${totalRewardXp} XP${energyGained > 0 ? ` ve +${energyGained} Enerji` : ''}.`,
-    amountText: `+${formatTL(seizure.netGain)}`,
+        ? `${breakdownText}: ${formatGold(totalGrossCash)} (+${totalRewardXp} XP${energyGained > 0 ? `, +${energyGained} Enerji` : ''}), ${formatGold(seizure.seizedAmount)} icraya kesildi.`
+        : `${breakdownText} toplandı: ${formatGold(seizure.netGain)}, +${totalRewardXp} XP${energyGained > 0 ? ` ve +${energyGained} Enerji` : ''}.`,
+    amountText: `+${formatGold(seizure.netGain)}`,
     isPositive: true,
   };
 
@@ -3412,8 +4079,15 @@ export function resolveStorageAuctionAction(
 
   const paidBid = roundCurrency(Math.min(state.cash, Math.max(0, winningBid)));
   const commissionRate = getAuctionCommissionRate(state.creditScore ?? 70);
-  const commissionFee = roundCurrency(round.grossLootValue * commissionRate);
-  const netSaleProceeds = roundCurrency(Math.max(0, round.grossLootValue - commissionFee));
+  const cityLootBonusPct = getCityPortfolioSummary(
+    state.cityDomination,
+    state.marketCondition ?? 'NORMAL'
+  ).auctionLootBonusPct;
+  const effectiveGrossLoot = roundCurrency(
+    round.grossLootValue * (1 + cityLootBonusPct / 100)
+  );
+  const commissionFee = roundCurrency(effectiveGrossLoot * commissionRate);
+  const netSaleProceeds = roundCurrency(Math.max(0, effectiveGrossLoot - commissionFee));
   const rawProfit = roundCurrency(netSaleProceeds - paidBid);
 
   // Enforcement only seizes 40% of positive net profit so principal isn't unfairly wiped
@@ -3469,14 +4143,14 @@ export function resolveStorageAuctionAction(
     title: `Depo İhalesi: ${round.title}`,
     summary:
       seizure.seizedAmount > 0
-        ? `${formatTL(paidBid)} teklifle kazanıldı, ${formatTL(netSaleProceeds)} satıştan ${formatTL(seizure.seizedAmount)} icraya kesildi.`
+        ? `${formatGold(paidBid)} teklifle kazanıldı, ${formatGold(netSaleProceeds)} satıştan ${formatGold(seizure.seizedAmount)} icraya kesildi.`
         : netProfitAfterSeizure >= 0
-        ? `${formatTL(paidBid)} teklifle alındı, ${formatTL(netSaleProceeds)} net gelir elde edildi (+${formatTL(netProfitAfterSeizure)} kâr).`
-        : `${formatTL(paidBid)} teklifle alındı, içerik ${formatTL(netSaleProceeds)} tuttu (${formatTL(netProfitAfterSeizure)} zarar).`,
+        ? `${formatGold(paidBid)} teklifle alındı, ${formatGold(netSaleProceeds)} net gelir elde edildi (+${formatGold(netProfitAfterSeizure)} kâr).`
+        : `${formatGold(paidBid)} teklifle alındı, içerik ${formatGold(netSaleProceeds)} tuttu (${formatGold(netProfitAfterSeizure)} zarar).`,
     amountText:
       netProfitAfterSeizure >= 0
-        ? `+${formatTL(netProfitAfterSeizure)}`
-        : `${formatTL(netProfitAfterSeizure)}`,
+        ? `+${formatGold(netProfitAfterSeizure)}`
+        : `${formatGold(netProfitAfterSeizure)}`,
     isPositive: netProfitAfterSeizure >= 0,
   };
 
@@ -3643,8 +4317,8 @@ export function acquireVentureAction(state: GameState, kind: VentureKind): GameS
     envelopeNumber: state.envelopesOpenedToday,
     type: 'SURPRISE' as const,
     title: `${meta.name} Satın Alındı`,
-    summary: `Bakiyenin %90'ı (${formatTL(offerPrice)}) ödenerek borçlu kurum devralındı. Her gün sonu kâr veya zarar işlenecek.`,
-    amountText: `-${formatTL(offerPrice)}`,
+    summary: `Bakiyenin %90'ı (${formatGold(offerPrice)}) ödenerek borçlu kurum devralındı. Her gün sonu kâr veya zarar işlenecek.`,
+    amountText: `-${formatGold(offerPrice)}`,
     isPositive: true,
   };
 
@@ -3706,8 +4380,8 @@ export function upgradeVentureAction(state: GameState): GameState {
     envelopeNumber: state.envelopesOpenedToday,
     type: 'SURPRISE' as const,
     title: `${venture.name} Yatırımı (Kademe ${nextLevel})`,
-    summary: `${formatTL(cost)} yatırımla kapasite ve kârlılık şansı artırıldı (+7 İtibar).`,
-    amountText: `-${formatTL(cost)}`,
+    summary: `${formatGold(cost)} yatırımla kapasite ve kârlılık şansı artırıldı (+7 İtibar).`,
+    amountText: `-${formatGold(cost)}`,
     isPositive: true,
   };
 
@@ -3763,8 +4437,8 @@ export function acceptMysteryFundAction(state: GameState, ratio = 0.4): GameStat
     envelopeNumber: state.envelopesOpenedToday,
     type: 'SURPRISE' as const,
     title: 'Gizemli Özel Fona Katılım',
-    summary: `Gizemli yatırımcının özel fonuna ${formatTL(investAmount)} yatırıldı (4 gün vade).`,
-    amountText: `-${formatTL(investAmount)}`,
+    summary: `Gizemli yatırımcının özel fonuna ${formatGold(investAmount)} yatırıldı (4 gün vade).`,
+    amountText: `-${formatGold(investAmount)}`,
     isPositive: true,
   };
 
@@ -3802,7 +4476,7 @@ export function declineMysteryFundAction(state: GameState): GameState {
     type: 'SURPRISE' as const,
     title: 'Gizemli Fon Teklifi Reddedildi',
     summary: 'Yüksek kâr vaadi şüpheli bulunarak reddedildi.',
-    amountText: '0 TL',
+    amountText: '0 Gold',
     isPositive: true,
   };
 
@@ -3833,10 +4507,10 @@ export function acknowledgeMysteryFundCrashAction(state: GameState): GameState {
     envelopeNumber: state.envelopesOpenedToday,
     type: 'DEBT' as const,
     title: 'Gizemli Fon Patladı! (Dolandırıcılık)',
-    summary: `Fondaki tüm para buharlaştı! ${formatTL(fund.investedAmount)} ana para ve ${formatTL(
+    summary: `Fondaki tüm para buharlaştı! ${formatGold(fund.investedAmount)} ana para ve ${formatGold(
       fund.totalFakeProfit
     )} kâr sıfırlandı.`,
-    amountText: `-${formatTL(totalLoss)}`,
+    amountText: `-${formatGold(totalLoss)}`,
     isPositive: false,
   };
 
@@ -3880,8 +4554,8 @@ export function acknowledgeDivorceAction(state: GameState): GameState {
     envelopeNumber: state.envelopesOpenedToday,
     type: 'DEBT' as const,
     title: 'Boşanma Davası Mal Paylaşımı',
-    summary: `${div.spouseName} tüm nakit ve banka birikiminin %80'ini (${formatTL(div.totalTaken)}) aldı.`,
-    amountText: `-${formatTL(div.totalTaken)}`,
+    summary: `${div.spouseName} tüm nakit ve banka birikiminin %80'ini (${formatGold(div.totalTaken)}) aldı.`,
+    amountText: `-${formatGold(div.totalTaken)}`,
     isPositive: false,
   };
 
@@ -3923,8 +4597,8 @@ export function sellCollapsedVentureAction(state: GameState): GameState {
     envelopeNumber: state.envelopesOpenedToday,
     type: 'DEBT' as const,
     title: `${venture.name} Zararına Satıldı`,
-    summary: `Yatırım alamadığı için batan kurum ${formatTL(salePrice)} bedelle elden çıkarıldı (${formatTL(lossAmount)} zarar).`,
-    amountText: `+${formatTL(salePrice)} (${formatTL(lossAmount)} zarar)`,
+    summary: `Yatırım alamadığı için batan kurum ${formatGold(salePrice)} bedelle elden çıkarıldı (${formatGold(lossAmount)} zarar).`,
+    amountText: `+${formatGold(salePrice)} (${formatGold(lossAmount)} zarar)`,
     isPositive: false,
   };
 
@@ -4105,7 +4779,23 @@ export function syncLateGameMilestonesAction(state: GameState): GameState {
     };
   }
 
-  if (next.day >= TURKEY_UNLOCK_DAY && !next.turkey?.unlocked) {
+  if (next.day >= CITY_UNLOCK_DAY && !next.cityDomination?.unlocked) {
+    const unlockedCity = createInitialCityState(next.day);
+    next = {
+      ...next,
+      cityDomination: unlockedCity,
+      stats: {
+        ...next.stats,
+        cityDomination: unlockedCity,
+      },
+    };
+  }
+
+  if (
+    next.day >= TURKEY_UNLOCK_DAY &&
+    !next.turkey?.unlocked &&
+    isCityDominationCompleted(next.cityDomination)
+  ) {
     const unlockedTurkey = createInitialTurkeyState(next.day);
     next = {
       ...next,

@@ -6,7 +6,7 @@ import {
   VentureDailyReport,
   VentureKind,
 } from '../types/game';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 
 export const VENTURE_MAX_UPGRADE_LEVEL = 5;
 
@@ -232,6 +232,8 @@ export function simulateVentureDailyTurn(
       ? -0.09
       : marketCondition === 'TAX_AUDIT'
       ? -0.06
+      : marketCondition === 'CRISIS'
+      ? -0.14
       : 0;
   const marketProfitMult =
     marketCondition === 'BOOM'
@@ -240,6 +242,8 @@ export function simulateVentureDailyTurn(
       ? 0.88
       : marketCondition === 'TAX_AUDIT'
       ? 0.92
+      : marketCondition === 'CRISIS'
+      ? 0.78
       : 1;
 
   const baseWinChance = venture.kind === 'football' ? 0.62 : 0.68;
@@ -313,7 +317,7 @@ export function simulateVentureDailyTurn(
   const report: VentureDailyReport = {
     day: completedDay,
     headline: picked.headline,
-    summary: `${picked.summary} (Gelir ${formatTL(grossRevenue)}, Gider ${formatTL(operatingCost)})`,
+    summary: `${picked.summary} (Gelir ${formatGold(grossRevenue)}, Gider ${formatGold(operatingCost)})`,
     grossRevenue,
     operatingCost,
     netDelta,

@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { GameState, OwnedVenture, VentureKind } from '../types/game';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 import {
   getVentureDailyRangePreview,
   getVentureOfferPrice,
@@ -95,7 +95,7 @@ export function VentureOfferModal({
                 Toplam Bakiyen
               </div>
               <div className="font-mono-num font-bold text-[#1E1B18] truncate">
-                {formatTL(totalBalance)}
+                {formatGold(totalBalance)}
               </div>
             </div>
             <div className="border-x border-[#E5DAC1] px-1 min-w-0">
@@ -103,7 +103,7 @@ export function VentureOfferModal({
                 Satın Alma (%90)
               </div>
               <div className="font-mono-num font-bold text-orange-700 truncate">
-                {formatTL(offerPrice)}
+                {formatGold(offerPrice)}
               </div>
             </div>
             <div className="min-w-0">
@@ -111,7 +111,7 @@ export function VentureOfferModal({
                 Elde Kalan (%10)
               </div>
               <div className="font-mono-num font-bold text-emerald-700 truncate">
-                {formatTL(remainingBalance)}
+                {formatGold(remainingBalance)}
               </div>
             </div>
           </div>
@@ -182,13 +182,13 @@ export function VentureOfferModal({
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-emerald-700 font-bold">Kârlı Gün:</span>
                       <span className="font-bold text-emerald-700 truncate">
-                        +{formatTL(preview.minProfit)} – +{formatTL(preview.maxProfit)}
+                        +{formatGold(preview.minProfit)} – +{formatGold(preview.maxProfit)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-rose-600 font-bold">Zarar Riski:</span>
                       <span className="font-bold text-rose-600 truncate">
-                        -{formatTL(preview.minLoss)} – -{formatTL(preview.maxLoss)}
+                        -{formatGold(preview.minLoss)} – -{formatGold(preview.maxLoss)}
                       </span>
                     </div>
                   </div>
@@ -201,7 +201,7 @@ export function VentureOfferModal({
             <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs text-rose-800 font-semibold">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>
-                Devralma için toplam bakiyen (Nakit + Banka) en az 1.100 TL olmalı. İstersen erteleyip
+                Devralma için toplam bakiyen (Nakit + Banka) en az 1.100 Gold olmalı. İstersen erteleyip
                 bakiye biriktirebilirsin.
               </span>
             </div>
@@ -216,7 +216,7 @@ export function VentureOfferModal({
               className="hud-gold-cta min-h-[40px] [@media(max-height:480px)]:min-h-[36px] sm:min-h-[42px] flex-1 inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-2xl text-[#3B1E08] font-bold font-display text-xs sm:text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="truncate">
-                {selectedMeta.name} Satın Al ({formatTL(offerPrice)})
+                {selectedMeta.name} Satın Al ({formatGold(offerPrice)})
               </span>
             </button>
 
@@ -288,7 +288,7 @@ export function VenturePanel({ state, venture, onUpgrade }: VenturePanelProps) {
                 </span>
               </div>
               <p className="text-[10.5px] sm:text-[11px] text-[#5C513D] truncate">
-                {venture.acquiredDay}. günde {formatTL(venture.purchasePrice)} bedelle devralındı
+                {venture.acquiredDay}. günde {formatGold(venture.purchasePrice)} bedelle devralındı
               </p>
             </div>
           </div>
@@ -309,7 +309,7 @@ export function VenturePanel({ state, venture, onUpgrade }: VenturePanelProps) {
               }`}
             >
               {venture.totalProfit >= 0 ? '+' : ''}
-              {formatTL(venture.totalProfit)}
+              {formatGold(venture.totalProfit)}
             </div>
           </div>
         </div>
@@ -384,7 +384,7 @@ export function VenturePanel({ state, venture, onUpgrade }: VenturePanelProps) {
                   }`}
                 >
                   {venture.lastReport.netDelta >= 0 ? '+' : ''}
-                  {formatTL(venture.lastReport.netDelta)}
+                  {formatGold(venture.lastReport.netDelta)}
                 </span>
               </div>
               <div className="font-bold text-[#1E1B18]">{venture.lastReport.headline}</div>
@@ -395,8 +395,8 @@ export function VenturePanel({ state, venture, onUpgrade }: VenturePanelProps) {
               İlk maç / şirket bilançosu <strong>{state.day}. günün</strong> (10/10 kart) sonunda
               hesaplanıp kasana yansıyacak.
               <div className="mt-1 sm:mt-1.5 font-mono-num text-[10px] sm:text-[10.5px] text-emerald-700 font-bold">
-                Tahmini Kâr Aralığı: +{formatTL(Math.round(preview.minProfit * levelMult))} – +
-                {formatTL(Math.round(preview.maxProfit * levelMult))}
+                Tahmini Kâr Aralığı: +{formatGold(Math.round(preview.minProfit * levelMult))} – +
+                {formatGold(Math.round(preview.maxProfit * levelMult))}
               </div>
             </div>
           )}
@@ -435,7 +435,7 @@ export function VenturePanel({ state, venture, onUpgrade }: VenturePanelProps) {
               onClick={onUpgrade}
               className="hud-gold-cta min-h-[38px] [@media(max-height:480px)]:min-h-[34px] sm:min-h-[42px] w-full px-3 py-1.5 sm:py-2 rounded-xl text-[#3B1E08] font-bold text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
             >
-              <span>Yatırım Yap ({formatTL(upgradeCost)})</span>
+              <span>Yatırım Yap ({formatGold(upgradeCost)})</span>
             </button>
           )}
         </div>
@@ -481,7 +481,7 @@ export function VenturePanel({ state, venture, onUpgrade }: VenturePanelProps) {
                     }`}
                   >
                     {isGain ? '+' : ''}
-                    {formatTL(h.netDelta)}
+                    {formatGold(h.netDelta)}
                   </span>
                 </div>
               );

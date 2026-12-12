@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import {
   ApartmentMode,
+  CITY_UNLOCK_DAY,
+  CityDistrictId,
   DIVORCE_SHOCK_DAY,
   ENVELOPES_PER_DAY,
   GameState,
@@ -84,6 +86,13 @@ import {
   withdrawFromBankAction,
 } from './engine/gameEngine';
 import {
+  acknowledgeCityLicenseAction,
+  acknowledgeCityUnlockAction,
+  buyCityShareAction,
+  getCityPortfolioSummary,
+  resolveCityDuelAction,
+} from './engine/cityEngine';
+import {
   acknowledgeDay100Action,
   acknowledgeTurkeyBotUnlockAction,
   acknowledgeTurkeyUnlockAction,
@@ -92,6 +101,7 @@ import {
   buildTurkeyRoadAction,
   canAffordAnyBotUpgrade,
   collectTurkeyIncomeAction,
+  createInitialTurkeyState,
   getTurkeyPortfolioStats,
   hireTurkeyBotAction,
   purchaseTurkeyCityAction,
@@ -103,7 +113,7 @@ import {
 } from './engine/turkeyEngine';
 import { getLevelEconomyMultiplier, getLevelTierInfo } from './engine/levelTiers';
 import { clearGameState, loadGameState, saveGameState } from './utils/storage';
-import { formatTL, roundCurrency } from './utils/format';
+import { formatGold, roundCurrency } from './utils/format';
 import { soundFX } from './utils/sound';
 import { useAuth } from './contexts/AuthContext';
 import { loadCloudGameSave, saveCloudGameState } from './services/cloudGameService';
@@ -120,6 +130,7 @@ import { ConfettiBurst, ConfettiBurstEvent } from './components/ConfettiBurst';
 import { SpouseEventModal } from './components/SpouseEventModal';
 import { SpousePortraitArtwork } from './components/OutcomeArtwork';
 import { StorageAuctionScreen } from './components/StorageAuctionScreen';
+import { CityDominationScreen } from './components/CityDominationScreen';
 import { TurkeyMapScreen } from './components/TurkeyMapScreen';
 import { VentureOfferModal, VenturePanel } from './components/VentureModal';
 import {
@@ -128,6 +139,8 @@ import {
   MysteryFundStatusPanel,
 } from './components/MysteryFundModal';
 import {
+  CityLicenseModal,
+  CityUnlockModal,
   Day100CelebrationModal,
   DivorceShockModal,
   TurkeyUnlockModal,
@@ -146,6 +159,7 @@ import {
   BlueBankIcon,
   CalendarBadge3DIcon,
   CashStack3DIcon,
+  CitySkyline3DIcon,
   CozyHouseIcon,
   EnergyBolt3DIcon,
   GiftBox3DIcon,
@@ -167,6 +181,7 @@ import {
 } from './components/GameIcons';
 import luxuryGardenStage from './assets/images/luxury_garden_stage_1796889936626.jpg';
 import warehouseAuctionStage from './assets/images/warehouse_auction_stage_1796909731847.jpg';
+import cityDominationStage from './assets/images/city_domination_stage_1797068827884.jpg';
 import turkeySeaBackdrop from './assets/images/turkey_ocean_backdrop_1796979540628.jpg';
 import playerAvatarFallback from './assets/images/player_avatar_1796889936416.jpg';
 import playerAvatarFemale from './assets/images/player_avatar_female_1796976461127.jpg';
@@ -270,6 +285,15 @@ function computeStateSignature(s: GameState): string {
       : '',
     collapsedVentureDay: s.collapsedVentureSummary?.soldDay ?? 0,
     finalBankruptcyDay: s.finalBankruptcy?.triggeredDay ?? 0,
+    cityKey: s.cityDomination
+      ? `${s.cityDomination.unlocked}:${s.cityDomination.completed}:${Boolean(
+          s.cityDomination.unlockAckPending
+        )}:${Boolean(s.cityDomination.licenseAckPending)}:${Math.floor(
+          s.cityDomination.totalIncomeCollected ?? 0
+        )}:${Object.values(s.cityDomination.districts ?? {})
+          .map((d) => `${d.id}:${d.sharesBought}:${d.conquered ? 1 : 0}:${d.duelAttempts}`)
+          .join(',')}`
+      : '',
     turkeyKey: s.turkey
       ? `${s.turkey.unlocked}:${Object.keys(s.turkey.cities ?? {}).length}:${Object.values(
           s.turkey.cities ?? {}
@@ -308,6 +332,8 @@ export default function App() {
   gameStateRef.current = gameState;
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [showAuctionArena, setShowAuctionArena] = useState(false);
+  const [showCityScreen, setShowCityScreen] = useState(false);
+  const [showCityLockedInfo, setShowCityLockedInfo] = useState(false);
   const [showTurkeyScreen, setShowTurkeyScreen] = useState(false);
   const [showTurkeyLockedInfo, setShowTurkeyLockedInfo] = useState(false);
   const [showVentureOffer, setShowVentureOffer] = useState(false);
@@ -385,9 +411,9 @@ export default function App() {
     activeModal,
   ]);
 
-  // Sync late-game crisis milestones (Day 53 Divorce, Day 54 Venture Collapse, Day 55 Final Bankruptcy)
+  // Sync mid/late-game milestones (Day 25 City Domination, Day 53 Divorce, Day 54 Venture Collapse, Day 55 Turkey)
   useEffect(() => {
-    if (gameState.phase !== 'PLAYING' || gameState.day < 53) return;
+    if (gameState.phase !== 'PLAYING' || gameState.day < CITY_UNLOCK_DAY) return;
     setGameState((prev) => syncLateGameMilestonesAction(prev));
   }, [gameState.phase, gameState.day]);
 
@@ -685,6 +711,8 @@ export default function App() {
       setGameState(fresh);
       setActiveModal(null);
       setShowAuctionArena(false);
+      setShowCityScreen(false);
+      setShowCityLockedInfo(false);
       setShowTurkeyScreen(false);
       setShowTurkeyLockedInfo(false);
       setShowVentureOffer(false);
@@ -708,6 +736,8 @@ export default function App() {
       setGameState(resumed);
       setActiveModal(null);
       setShowAuctionArena(false);
+      setShowCityScreen(false);
+      setShowCityLockedInfo(false);
       setShowTurkeyScreen(false);
       setShowTurkeyLockedInfo(false);
       setShowVentureOffer(false);
@@ -726,6 +756,8 @@ export default function App() {
       setGameState(resumed);
       saveGameState(resumed);
       setShowAuctionArena(false);
+      setShowCityScreen(false);
+      setShowCityLockedInfo(false);
       setShowTurkeyScreen(false);
       setShowTurkeyLockedInfo(false);
       setShowVentureOffer(false);
@@ -839,13 +871,22 @@ export default function App() {
         surpriseKind === 'traffic_fine' ||
         surpriseKind === 'rent_hike' ||
         surpriseKind === 'luxury_spouse' ||
-        surpriseKind === 'gambler_spouse'
+        surpriseKind === 'gambler_spouse' ||
+        surpriseKind === 'economic_crisis' ||
+        surpriseKind === 'liquidity_freeze' ||
+        ((surpriseKind === 'market_shift' || surpriseKind === 'credit_crunch') &&
+          !outcome?.isPositiveOutcome)
       ) {
         soundFX.playDebtAlert();
       } else if (openedType === 'SURPRISE') {
-        if (surpriseKind === 'tax_refund') {
+        if (
+          surpriseKind === 'tax_refund' ||
+          surpriseKind === 'crisis_hedge' ||
+          ((surpriseKind === 'market_shift' || surpriseKind === 'credit_crunch') &&
+            outcome?.isPositiveOutcome)
+        ) {
           soundFX.playTreasureChime();
-          setConfettiBurst({ id: `tax-${Date.now()}`, intensity: 'sparkle' });
+          setConfettiBurst({ id: `strat-${Date.now()}`, intensity: 'sparkle' });
         } else {
           soundFX.playSurprise();
         }
@@ -1246,8 +1287,39 @@ export default function App() {
     setGameState((prev) => acknowledgeTurkeyUnlockAction(prev));
     if (goToMap) {
       setShowAuctionArena(false);
+      setShowCityScreen(false);
       setShowTurkeyScreen(true);
     }
+  }, []);
+
+  const handleAcknowledgeCityUnlock = useCallback((goToMap: boolean) => {
+    soundFX.playClick();
+    setGameState((prev) => acknowledgeCityUnlockAction(prev));
+    if (goToMap) {
+      setShowAuctionArena(false);
+      setShowTurkeyScreen(false);
+      setShowCityScreen(true);
+    }
+  }, []);
+
+  const handleAcknowledgeCityLicense = useCallback(() => {
+    soundFX.playVictory();
+    setConfettiBurst({ id: `city-lic-${Date.now()}`, intensity: 'mega' });
+    setGameState((prev) => acknowledgeCityLicenseAction(prev));
+  }, []);
+
+  const handleBuyCityShare = useCallback((districtId: CityDistrictId) => {
+    setGameState((prev) => buyCityShareAction(prev, districtId));
+  }, []);
+
+  const handleResolveCityDuel = useCallback((districtId: CityDistrictId, won: boolean) => {
+    setGameState((prev) => {
+      const next = resolveCityDuelAction(prev, districtId, won, createInitialTurkeyState);
+      if (won) {
+        setConfettiBurst({ id: `city-win-${Date.now()}`, intensity: 'mega' });
+      }
+      return next;
+    });
   }, []);
 
   const handleAcknowledgeDay100 = useCallback(() => {
@@ -1289,7 +1361,14 @@ export default function App() {
         gameState.energyLastUpdatedAt ?? nowMs,
         nowMs
       );
-  const dailyBankInterest = roundCurrency(gameState.bankBalance * gameState.bankInterestRate);
+  const currentMarketCondition = gameState.marketCondition ?? 'NORMAL';
+  const cityPortfolio = getCityPortfolioSummary(gameState.cityDomination, currentMarketCondition);
+  const cityBankMult = 1 + cityPortfolio.bankInterestBonusPct / 100;
+  const effectiveDailyBankRate =
+    (currentMarketCondition === 'CRISIS'
+      ? gameState.bankInterestRate * 0.5
+      : gameState.bankInterestRate) * cityBankMult;
+  const dailyBankInterest = roundCurrency(gameState.bankBalance * effectiveDailyBankRate);
   const realtimeBankPerSec = getRealtimeBankInterestPerSecond(gameState.bankBalance);
   const dailyExpenseTotal = getTotalDailyExpense(
     gameState.day,
@@ -1297,7 +1376,7 @@ export default function App() {
     playerLevel,
     gameState.apartmentMode
   );
-  const dailyDebtInterest = getDailyDebtInterestTotal(gameState.debts);
+  const dailyDebtInterest = getDailyDebtInterestTotal(gameState.debts, currentMarketCondition);
   const apartmentDailyRent =
     propertyTier > 0
       ? getApartmentDailyRentIncome(
@@ -1339,6 +1418,12 @@ export default function App() {
       gameState.day >= DIVORCE_SHOCK_DAY ||
       Boolean(gameState.turkey?.unlocked));
   const turkeyPortfolio = getTurkeyPortfolioStats(gameState.turkey);
+  const isCityViewActive =
+    showCityScreen &&
+    Boolean(gameState.cityDomination?.unlocked) &&
+    gameState.phase === 'PLAYING' &&
+    !showAuctionArena &&
+    !showTurkeyScreen;
   const isTurkeyViewActive =
     showTurkeyScreen && Boolean(gameState.turkey?.unlocked) && gameState.phase === 'PLAYING' && !showAuctionArena;
 
@@ -1359,6 +1444,8 @@ export default function App() {
 
   const anyOverlayOpen =
     showAuctionArena ||
+    isCityViewActive ||
+    showCityLockedInfo ||
     isTurkeyViewActive ||
     showTurkeyLockedInfo ||
     showVentureOffer ||
@@ -1369,6 +1456,8 @@ export default function App() {
     ) ||
     Boolean(gameState.divorceEvent?.ackPending) ||
     Boolean(gameState.venture?.collapsed && gameState.venture.collapsePendingSale) ||
+    Boolean(gameState.cityDomination?.unlockAckPending) ||
+    Boolean(gameState.cityDomination?.licenseAckPending && !gameState.turkey?.unlockAckPending) ||
     Boolean(gameState.turkey?.unlockAckPending) ||
     Boolean(gameState.turkey?.day100AckPending) ||
     activeModal !== null ||
@@ -1386,13 +1475,15 @@ export default function App() {
       ref={rootRef}
       className="fixed inset-0 overflow-hidden select-none flex flex-col items-center justify-center bg-[#091F38]"
     >
-      {/* Fullscreen Background (Warehouse Corridor, Turkey Sea Backdrop, or Luxury Villa) */}
+      {/* Fullscreen Background (Warehouse Corridor, City Metropolis, Turkey Sea Backdrop, or Luxury Villa) */}
       <img
         src={
           showAuctionArena && gameState.phase === 'PLAYING'
             ? warehouseAuctionStage
             : isTurkeyViewActive
             ? turkeySeaBackdrop
+            : isCityViewActive
+            ? cityDominationStage
             : luxuryGardenStage
         }
         alt=""
@@ -1401,7 +1492,7 @@ export default function App() {
         className={`pointer-events-none fixed inset-0 w-full h-full object-cover ${
           showAuctionArena && gameState.phase === 'PLAYING'
             ? 'object-center brightness-90'
-            : isTurkeyViewActive
+            : isTurkeyViewActive || isCityViewActive
             ? 'object-center'
             : 'object-[56%_center]'
         }`}
@@ -1411,6 +1502,8 @@ export default function App() {
         className={`pointer-events-none fixed inset-0 ${
           showAuctionArena && gameState.phase === 'PLAYING'
             ? 'bg-gradient-to-b from-[#0B1D38]/55 via-[#0F2442]/30 to-[#09172E]/70'
+            : isCityViewActive
+            ? 'bg-gradient-to-b from-[#051F17]/40 via-transparent to-[#04111F]/65'
             : isTurkeyViewActive
             ? 'bg-gradient-to-b from-sky-900/15 via-transparent to-cyan-950/25'
             : 'bg-gradient-to-b from-sky-950/15 via-transparent to-slate-950/30'
@@ -1445,6 +1538,22 @@ export default function App() {
               onPayAppraiser={handlePayAuctionAppraiser}
               onResolveAuction={handleResolveAuction}
             />
+          ) : isCityViewActive ? (
+            <CityDominationScreen
+              state={gameState}
+              energy={syncedEnergy.energy}
+              unlimitedEnergy={isEnergyUnlimited}
+              avatarSrc={avatarSrc}
+              onBackToTable={() => setShowCityScreen(false)}
+              onOpenBank={() => openModal('bank')}
+              onOpenDebts={() => openModal('debts')}
+              onBuyShare={handleBuyCityShare}
+              onResolveDuel={handleResolveCityDuel}
+              onGoToTurkeyMap={() => {
+                setShowCityScreen(false);
+                setShowTurkeyScreen(true);
+              }}
+            />
           ) : isTurkeyViewActive ? (
             <TurkeyMapScreen
               state={gameState}
@@ -1477,33 +1586,33 @@ export default function App() {
           ) : (
             <>
           {/* 1. TOP HUD BAR */}
-          <header className="flex items-center justify-between gap-1.5 shrink-0 h-[56px]">
+          <header className="flex items-center justify-between gap-1 shrink-0 h-[52px] w-full min-w-0">
             {/* Top-Left Player Profile + XP */}
             <button
               type="button"
               onClick={() => openModal('profile')}
-              className="group hud-profile-3d relative flex items-center gap-1.5 pr-2.5 pl-1 py-0.5 rounded-full cursor-pointer shrink-0"
+              className="group hud-profile-3d relative z-10 flex items-center gap-1.5 pr-2 pl-1 py-0.5 rounded-full cursor-pointer shrink-0"
             >
               <div className="relative shrink-0">
                 <img
                   src={avatarSrc}
                   alt={playerName}
                   referrerPolicy="no-referrer"
-                  className="w-10 h-10 rounded-full border-2 border-amber-300 object-cover shadow-md group-hover:scale-105 transition-transform"
+                  className="w-9 h-9 rounded-full border-2 border-amber-300 object-cover shadow-md group-hover:scale-105 transition-transform"
                 />
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 border border-amber-100 flex items-center justify-center shadow">
-                  <Crown className="w-2.5 h-2.5 text-[#78350F]" />
+                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 border border-amber-100 flex items-center justify-center shadow">
+                  <Crown className="w-2 h-2 text-[#78350F]" />
                 </span>
               </div>
 
-              <div className="text-left w-[94px]">
+              <div className="text-left w-[84px]">
                 <div className="flex items-center gap-1">
-                  <span className="text-[11px] font-bold text-white leading-tight truncate drop-shadow-xs">
+                  <span className="text-[10.5px] font-bold text-white leading-tight truncate drop-shadow-xs">
                     {playerName}
                   </span>
                   {user && <Cloud className="w-2.5 h-2.5 text-emerald-300 shrink-0" />}
                 </div>
-                <div className="flex items-center gap-1 text-[9px] font-bold text-amber-300 leading-tight">
+                <div className="flex items-center gap-1 text-[8.5px] font-bold text-amber-300 leading-tight">
                   <Star className="w-2.5 h-2.5 fill-amber-300 text-amber-300 shrink-0" />
                   <span className="truncate">
                     Sv. {playerLevel} · {tierInfo.title}
@@ -1514,7 +1623,7 @@ export default function App() {
                     className="h-full bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-500 transition-all duration-300"
                     style={{ width: `${xpPercent}%` }}
                   />
-                  <span className="absolute inset-0 flex items-center justify-center text-[8px] font-mono-num font-bold text-white drop-shadow">
+                  <span className="absolute inset-0 flex items-center justify-center text-[7.5px] font-mono-num font-bold text-white drop-shadow">
                     {playerXp} / {xpNeeded}
                   </span>
                 </div>
@@ -1522,21 +1631,21 @@ export default function App() {
             </button>
 
             {/* Center 5 Financial & Energy 3D Capsules */}
-            <div className="flex items-center gap-1.5 flex-1 justify-center min-w-0">
+            <div className="flex items-center gap-1 flex-1 justify-center min-w-0">
               {/* Nakit */}
-              <div className="group hud-capsule-3d rounded-full px-2 py-1 flex items-center gap-1.5 shrink-0">
-                <CashStack3DIcon className="w-6 h-6 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] group-hover:scale-105 transition-transform" />
+              <div className="group hud-capsule-3d rounded-full px-1.5 py-0.5 flex items-center gap-1 shrink-0">
+                <CashStack3DIcon className="w-5 h-5 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] group-hover:scale-105 transition-transform" />
                 <div className="leading-tight">
-                  <div className="text-[11px] font-bold font-mono-num text-[#1E1B18] whitespace-nowrap">
-                    {formatTL(gameState.cash)}
+                  <div className="text-[10.5px] font-bold font-mono-num text-[#1E1B18] whitespace-nowrap">
+                    {formatGold(gameState.cash)}
                   </div>
-                  <div className="text-[8.5px] font-bold text-[#6E624C]">Nakit</div>
+                  <div className="text-[8px] font-bold text-[#6E624C]">Nakit</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => openModal('bank')}
                   title="Bankaya Yatır / Çek"
-                  className="hud-plus-3d w-4.5 h-4.5 rounded-full text-white flex items-center justify-center cursor-pointer shrink-0"
+                  className="hud-plus-3d w-4 h-4 rounded-full text-white flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <Plus className="w-2.5 h-2.5 drop-shadow-xs" strokeWidth={3.2} />
                 </button>
@@ -1545,14 +1654,14 @@ export default function App() {
               {/* Banka (Saniyelik Canlı Faiz) */}
               <div
                 title="Bankadaki paran her saniye otomatik faiz işler."
-                className="group hud-capsule-3d rounded-full px-2 py-1 flex items-center gap-1.5 shrink-0"
+                className="group hud-capsule-3d rounded-full px-1.5 py-0.5 flex items-center gap-1 shrink-0"
               >
-                <BlueBank3DIcon className="w-6 h-6 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] group-hover:scale-105 transition-transform" />
+                <BlueBank3DIcon className="w-5 h-5 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] group-hover:scale-105 transition-transform" />
                 <div className="leading-tight">
-                  <div className="text-[11px] font-bold font-mono-num text-[#1E1B18] whitespace-nowrap">
-                    {formatTL(gameState.bankBalance, true)}
+                  <div className="text-[10.5px] font-bold font-mono-num text-[#1E1B18] whitespace-nowrap">
+                    {formatGold(gameState.bankBalance, true)}
                   </div>
-                  <div className="text-[8.5px] font-bold font-mono-num text-emerald-700 whitespace-nowrap">
+                  <div className="text-[8px] font-bold font-mono-num text-emerald-700 whitespace-nowrap">
                     {realtimeBankPerSec >= 0.01
                       ? `Banka · +${realtimeBankPerSec.toFixed(2).replace('.', ',')}/sn`
                       : realtimeBankPerSec > 0
@@ -1564,7 +1673,7 @@ export default function App() {
                   type="button"
                   onClick={() => openModal('bank')}
                   title="Banka İşlemleri"
-                  className="hud-plus-3d w-4.5 h-4.5 rounded-full text-white flex items-center justify-center cursor-pointer shrink-0"
+                  className="hud-plus-3d w-4 h-4 rounded-full text-white flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <Plus className="w-2.5 h-2.5 drop-shadow-xs" strokeWidth={3.2} />
                 </button>
@@ -1574,18 +1683,18 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openModal('debts')}
-                className="group hud-capsule-3d rounded-full px-2.5 py-1 flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="group hud-capsule-3d rounded-full px-2 py-0.5 flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <RedWarning3DIcon className="w-6 h-6 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] group-hover:scale-108 transition-transform" />
+                <RedWarning3DIcon className="w-5 h-5 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] group-hover:scale-108 transition-transform" />
                 <div className="leading-tight text-left">
                   <div
-                    className={`text-[11px] font-bold font-mono-num whitespace-nowrap ${
+                    className={`text-[10.5px] font-bold font-mono-num whitespace-nowrap ${
                       totalDebt > 0 ? 'text-rose-600' : 'text-emerald-700'
                     }`}
                   >
-                    {formatTL(totalDebt)}
+                    {formatGold(totalDebt)}
                   </div>
-                  <div className="text-[8.5px] font-bold text-[#6E624C]">Borç</div>
+                  <div className="text-[8px] font-bold text-[#6E624C]">Borç</div>
                 </div>
               </button>
 
@@ -1593,18 +1702,18 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openModal('expenses')}
-                className="group hud-capsule-3d rounded-full px-2.5 py-1 flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="group hud-capsule-3d rounded-full px-2 py-0.5 flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <CalendarBadge3DIcon className="w-6 h-6 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] group-hover:scale-108 transition-transform" />
+                <CalendarBadge3DIcon className="w-5 h-5 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] group-hover:scale-108 transition-transform" />
                 <div className="leading-tight text-left">
-                  <div className="text-[11px] font-bold text-[#1E1B18] whitespace-nowrap">
+                  <div className="text-[10.5px] font-bold text-[#1E1B18] whitespace-nowrap">
                     Gün:{' '}
                     <span className="font-mono-num">
                       {gameState.day}
                       {gameState.turkey?.unlocked ? `/${MAX_GAME_DAY}` : ''}
                     </span>
                   </div>
-                  <div className="text-[8.5px] font-bold font-mono-num text-[#5C513D] whitespace-nowrap">
+                  <div className="text-[8px] font-bold font-mono-num text-[#5C513D] whitespace-nowrap">
                     {gameState.envelopesOpenedToday}/{ENVELOPES_PER_DAY} Kart
                   </div>
                 </div>
@@ -1613,7 +1722,7 @@ export default function App() {
               {/* Enerji */}
               <div
                 title="Kart açmak 1 enerji harcar. Enerji bittiğinde her 30 dakikada +1 otomatik dolar."
-                className={`group hud-capsule-3d rounded-full px-2.5 py-1 flex items-center gap-1.5 shrink-0 ${
+                className={`group hud-capsule-3d rounded-full px-2 py-0.5 flex items-center gap-1 shrink-0 ${
                   syncedEnergy.energy <= 0 ? 'ring-2 ring-rose-400' : ''
                 }`}
               >
@@ -1625,13 +1734,13 @@ export default function App() {
                       ? 'empty'
                       : 'normal'
                   }
-                  className={`w-6 h-6 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] ${
+                  className={`w-5 h-5 shrink-0 drop-shadow-[0_2px_2px_rgba(15,23,42,0.22)] ${
                     syncedEnergy.energy <= 0 ? 'animate-pulse' : 'group-hover:scale-105 transition-transform'
                   }`}
                 />
                 <div className="leading-tight text-left">
                   <div
-                    className={`text-[11px] font-bold font-mono-num whitespace-nowrap ${
+                    className={`text-[10.5px] font-bold font-mono-num whitespace-nowrap ${
                       isEnergyUnlimited
                         ? 'text-emerald-700'
                         : syncedEnergy.energy <= 0
@@ -1643,7 +1752,7 @@ export default function App() {
                   >
                     {isEnergyUnlimited ? 'Sınırsız' : `${syncedEnergy.energy}/${MAX_ENERGY}`}
                   </div>
-                  <div className="text-[8.5px] font-bold font-mono-num text-[#5C513D] whitespace-nowrap">
+                  <div className="text-[8px] font-bold font-mono-num text-[#5C513D] whitespace-nowrap">
                     {isEnergyUnlimited
                       ? 'Limit Yok'
                       : syncedEnergy.energy >= MAX_ENERGY
@@ -1655,19 +1764,19 @@ export default function App() {
             </div>
 
             {/* Top-Right Music Toggle & Settings Gear */}
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="relative z-10 flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={handleToggleMusic}
                 aria-label={musicEnabled && !muted ? 'Arka Plan Müziğini Kapat' : 'Arka Plan Müziğini Aç'}
                 title={musicEnabled && !muted ? 'Müzik Açık (Kapat)' : 'Müzik Kapalı (Aç)'}
-                className={`relative hud-capsule-3d w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-transform active:scale-95 ${
+                className={`relative hud-capsule-3d w-9 h-9 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-transform active:scale-95 ${
                   musicEnabled && !muted ? 'text-amber-700' : 'text-slate-400'
                 }`}
               >
-                <Music className="w-4.5 h-4.5" strokeWidth={2.3} />
+                <Music className="w-4 h-4" strokeWidth={2.3} />
                 {(!musicEnabled || muted) && (
-                  <span className="pointer-events-none absolute w-5 h-0.5 bg-rose-500 rotate-45 rounded-full" />
+                  <span className="pointer-events-none absolute w-4.5 h-0.5 bg-rose-500 rotate-45 rounded-full" />
                 )}
               </button>
 
@@ -1676,9 +1785,9 @@ export default function App() {
                 onClick={() => openModal('settings')}
                 aria-label="Oyun Ayarları"
                 title="Ayarlar"
-                className="group hud-capsule-3d w-10 h-10 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+                className="group hud-capsule-3d w-9 h-9 rounded-full flex items-center justify-center cursor-pointer shrink-0"
               >
-                <SettingsGear3DIcon className="w-6 h-6 drop-shadow-[0_2px_2px_rgba(15,23,42,0.28)] group-hover:rotate-45 transition-transform duration-200" />
+                <SettingsGear3DIcon className="w-5.5 h-5.5 drop-shadow-[0_2px_2px_rgba(15,23,42,0.28)] group-hover:rotate-45 transition-transform duration-200" />
               </button>
             </div>
           </header>
@@ -1857,11 +1966,11 @@ export default function App() {
                       <span>Günlük Gelir</span>
                     </span>
                     <span className="font-mono-num font-bold text-emerald-700 whitespace-nowrap">
-                      {apartmentDailyRent > 0
-                        ? `+${formatTL(apartmentDailyRent)}`
+                      {apartmentDailyRent + cityPortfolio.effectiveDailyDividend > 0
+                        ? `+${formatGold(apartmentDailyRent + cityPortfolio.effectiveDailyDividend)}`
                         : gameState.ownsApartment && gameState.apartmentMode === 'live_in'
                         ? 'Kira Muaf'
-                        : '+0 TL'}
+                        : '+0 Gold'}
                     </span>
                   </div>
 
@@ -1871,7 +1980,7 @@ export default function App() {
                       <span>Günlük Faiz</span>
                     </span>
                     <span className="font-mono-num font-bold text-emerald-700 whitespace-nowrap">
-                      +{formatTL(dailyBankInterest)}
+                      +{formatGold(dailyBankInterest)}
                     </span>
                   </div>
 
@@ -1886,7 +1995,7 @@ export default function App() {
                       )}
                     </span>
                     <span className="font-mono-num font-bold text-rose-600 whitespace-nowrap">
-                      -{formatTL(dailyExpenseTotal)}
+                      -{formatGold(dailyExpenseTotal)}
                     </span>
                   </div>
 
@@ -1900,7 +2009,7 @@ export default function App() {
                         dailyDebtInterest > 0 ? 'text-rose-600' : 'text-[#857860]'
                       }`}
                     >
-                      {dailyDebtInterest > 0 ? `+${formatTL(dailyDebtInterest)}` : '0 TL'}
+                      {dailyDebtInterest > 0 ? `+${formatGold(dailyDebtInterest)}` : '0 Gold'}
                     </span>
                   </div>
 
@@ -1929,7 +2038,7 @@ export default function App() {
                           Hedef: {nextMilestone.title}
                         </span>
                         <span className="font-mono-num font-bold text-emerald-700 shrink-0">
-                          {formatTL(nextMilestone.targetNetWorth)}
+                          {formatGold(nextMilestone.targetNetWorth)}
                         </span>
                       </div>
                       <div className="w-full h-2 rounded-full bg-[#E5D7B7] border border-[#CEBC93] shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)] overflow-hidden">
@@ -1975,7 +2084,7 @@ export default function App() {
                         }`}
                       >
                         {gameState.venture.lastReport
-                          ? `${gameState.venture.lastReport.netDelta >= 0 ? '+' : ''}${formatTL(
+                          ? `${gameState.venture.lastReport.netDelta >= 0 ? '+' : ''}${formatGold(
                               gameState.venture.lastReport.netDelta
                             )}`
                           : `Form ${gameState.venture.reputation}/100`}
@@ -2011,8 +2120,8 @@ export default function App() {
                           }`}
                         >
                           {gameState.mysteryFund.status === 'crashed'
-                            ? 'Battı (0 TL)'
-                            : formatTL(gameState.mysteryFund.currentBalance)}
+                            ? 'Battı (0 Gold)'
+                            : formatGold(gameState.mysteryFund.currentBalance)}
                         </span>
                       </button>
                     )}
@@ -2033,16 +2142,16 @@ export default function App() {
 
           {/* 3. BOTTOM NAVIGATION DOCK & SON OLAYLAR */}
           <footer className="shrink-0 flex items-end justify-between gap-3 h-[84px]">
-            {/* Left-Center 4 Glossy Navigation Cards + Animated Spouse Companion Next to İcra */}
-            <div className="flex items-end gap-2.5 shrink-0">
+            {/* Left-Center 5 Glossy Navigation Cards + Animated Spouse Companion / Turkey Tab */}
+            <div className="flex items-end gap-2 shrink-0">
               <nav
                 aria-label="Alt Oyun Menüsü"
-                className="grid grid-cols-4 gap-3 shrink-0"
+                className="grid grid-cols-5 gap-2 shrink-0"
               >
                 <button
                   type="button"
                   onClick={() => openModal('bank')}
-                  className="group hud-dock-card w-[90px] h-[74px] rounded-2xl py-1 px-1.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                  className="group hud-dock-card w-[84px] h-[74px] rounded-2xl py-1 px-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
                 >
                   <BlueBank3DIcon className="w-10 h-10 shrink-0 drop-shadow-[0_3px_4px_rgba(15,23,42,0.28)] group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-200" />
                   <span className="text-[11px] font-bold font-display text-[#1E1B18] leading-none whitespace-nowrap">
@@ -2053,7 +2162,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openModal('debts')}
-                  className="group hud-dock-card relative w-[90px] h-[74px] rounded-2xl py-1 px-1.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                  className="group hud-dock-card relative w-[84px] h-[74px] rounded-2xl py-1 px-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
                 >
                   {gameState.debts.length > 0 && (
                     <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-rose-600 border border-white text-white text-[9px] font-mono-num font-bold leading-none shadow z-10">
@@ -2069,10 +2178,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openModal('expenses')}
-                  className="group hud-dock-card w-[90px] h-[74px] rounded-2xl py-1 px-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                  className="group hud-dock-card w-[84px] h-[74px] rounded-2xl py-1 px-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
                 >
                   <ScrollReceipt3DIcon className="w-9 h-9 shrink-0 drop-shadow-[0_3px_4px_rgba(15,23,42,0.28)] group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-200" />
-                  <span className="text-[10.5px] font-bold font-display text-[#1E1B18] leading-[1.08] text-center">
+                  <span className="text-[10px] font-bold font-display text-[#1E1B18] leading-[1.08] text-center">
                     Günlük Giderler
                   </span>
                 </button>
@@ -2080,7 +2189,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openModal('enforcement')}
-                  className="group hud-dock-card relative w-[90px] h-[74px] rounded-2xl py-1 px-1.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                  className="group hud-dock-card relative w-[84px] h-[74px] rounded-2xl py-1 px-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
                 >
                   {(enforcementStage === 'ENFORCEMENT' || enforcementStage === 'FINAL_NOTICE') && (
                     <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 border-2 border-white animate-pulse z-10" />
@@ -2088,6 +2197,50 @@ export default function App() {
                   <JudgeGavel3DIcon className="w-10 h-10 shrink-0 drop-shadow-[0_3px_4px_rgba(15,23,42,0.28)] group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-200" />
                   <span className="text-[11px] font-bold font-display text-[#1E1B18] leading-none whitespace-nowrap">
                     İcra
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFX.playClick();
+                    if (gameState.cityDomination?.unlocked) {
+                      setShowCityScreen(true);
+                    } else {
+                      setShowCityLockedInfo(true);
+                    }
+                  }}
+                  title={
+                    gameState.cityDomination?.unlocked
+                      ? `Şehir Hakimiyeti (${cityPortfolio.conqueredCount}/6 Bölge)`
+                      : `${CITY_UNLOCK_DAY}. Günde Açılır`
+                  }
+                  className={`group hud-dock-card relative w-[84px] h-[74px] rounded-2xl py-1 px-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+                    gameState.cityDomination?.completed
+                      ? 'border-emerald-500'
+                      : !gameState.cityDomination?.unlocked
+                      ? 'opacity-90'
+                      : ''
+                  }`}
+                >
+                  {!gameState.cityDomination?.unlocked ? (
+                    <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-[#0F2442] border border-amber-300 text-amber-200 text-[8.5px] font-bold leading-none shadow z-10">
+                      {CITY_UNLOCK_DAY}.G
+                    </span>
+                  ) : (
+                    <span
+                      className={`absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full border border-white text-white text-[9px] font-mono-num font-bold leading-none shadow z-10 ${
+                        cityPortfolio.completed ? 'bg-emerald-600' : 'bg-sky-600'
+                      }`}
+                    >
+                      {cityPortfolio.completed
+                        ? '6/6✓'
+                        : `${cityPortfolio.conqueredCount}/6`}
+                    </span>
+                  )}
+                  <CitySkyline3DIcon className="w-10 h-10 shrink-0 drop-shadow-[0_3px_4px_rgba(15,23,42,0.28)] group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-200" />
+                  <span className="text-[11px] font-bold font-display text-[#1E1B18] leading-none whitespace-nowrap">
+                    Şehir
                   </span>
                 </button>
               </nav>
@@ -2102,7 +2255,7 @@ export default function App() {
                     exit={{ opacity: 0, scale: 0.75, y: 12 }}
                     transition={{ type: 'spring', stiffness: 360, damping: 22 }}
                     onClick={() => openModal('spouse')}
-                    title={`${activeSpouse.name} · Toplam harcama: ${formatTL(activeSpouse.totalDrained)}`}
+                    title={`${activeSpouse.name} · Toplam harcama: ${formatGold(activeSpouse.totalDrained)}`}
                     className={`relative w-[138px] h-[74px] rounded-2xl px-2 py-1.5 flex items-center gap-1.5 border-2 hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0.5 transition-all cursor-pointer shrink-0 ${
                       activeSpouse.type === 'kokos'
                         ? 'bg-gradient-to-br from-[#FFF1F2] via-[#FCE7F3] to-[#FDE68A] border-pink-400 shadow-[inset_0_2px_2px_rgba(255,255,255,0.88),0_4px_0_#be185d,0_8px_18px_rgba(15,23,42,0.28)]'
@@ -2174,7 +2327,7 @@ export default function App() {
                         {activeSpouse.name}
                       </div>
                       <div className="text-[10px] font-mono-num font-bold text-rose-600 whitespace-nowrap mt-0.5">
-                        -{formatTL(activeSpouse.totalDrained)}
+                        -{formatGold(activeSpouse.totalDrained)}
                       </div>
                       <div className="text-[9px] font-semibold text-[#6E624C] mt-0.5">
                         {activeSpouse.eventsCount} harcama
@@ -2210,7 +2363,7 @@ export default function App() {
                   >
                     {gameState.turkey?.unlocked && turkeyPortfolio.totalUncollectedIncome >= 1 && (
                       <span className="absolute -top-2 -right-1.5 px-1.5 py-0.5 rounded-full bg-emerald-600 border border-white text-white text-[9px] font-mono-num font-bold leading-none shadow z-10">
-                        +{formatTL(turkeyPortfolio.totalUncollectedIncome)}
+                        +{formatGold(turkeyPortfolio.totalUncollectedIncome)}
                       </span>
                     )}
                     {!gameState.turkey?.unlocked && (
@@ -2298,14 +2451,14 @@ export default function App() {
                     <div className="panel-row-3d rounded-md px-1.5 py-[1px] flex items-center gap-1.5 text-[#4A4132]">
                       <BlueBankIcon className="w-3.5 h-3.5 shrink-0" />
                       <span className="font-mono-num font-bold text-emerald-700">
-                        +{formatTL(dailyBankInterest)}
+                        +{formatGold(dailyBankInterest)}
                       </span>
                       <span className="truncate">(Banka Faizi)</span>
                     </div>
                     <div className="panel-row-3d rounded-md px-1.5 py-[1px] flex items-center gap-1.5 text-[#4A4132]">
                       <RedWarningIcon className="w-3.5 h-3.5 shrink-0" />
                       <span className="font-mono-num font-bold text-rose-600">
-                        -{formatTL(dailyExpenseTotal)}
+                        -{formatGold(dailyExpenseTotal)}
                       </span>
                       <span className="truncate">(Günlük Gider)</span>
                     </div>
@@ -2463,7 +2616,7 @@ export default function App() {
             subtitle={
               activeSpouse.type === 'kokos'
                 ? 'Her 10 kartta lüks harcama sürprizi çıkarır'
-                : 'Her 10 kartta kumar veya bahis masrafı çıkarır'
+                : 'Her 10 kartta oyun veya keyif masrafı çıkarır'
             }
             icon={<Heart className="w-4 h-4 text-pink-300 fill-pink-300" />}
             maxWidthClass="max-w-md"
@@ -2496,7 +2649,7 @@ export default function App() {
                   <div className="text-xs text-[#4A4132]">
                     Toplam harcama:{' '}
                     <strong className="font-mono-num text-rose-700">
-                      -{formatTL(activeSpouse.totalDrained)}
+                      -{formatGold(activeSpouse.totalDrained)}
                     </strong>{' '}
                     ({activeSpouse.eventsCount} işlem)
                   </div>
@@ -2505,7 +2658,7 @@ export default function App() {
 
               <div className="space-y-1.5">
                 <div className="text-xs font-bold text-[#4A4132]">Son Harcamaları</div>
-                {gameState.recentLogs.filter((l) => l.title.includes(activeSpouse.name) || (activeSpouse.type === 'kokos' && l.title.includes('Kokoş Eş')) || (activeSpouse.type === 'kumarbaz' && l.title.includes('Kumarbaz Eş'))).length === 0 ? (
+                {gameState.recentLogs.filter((l) => l.title.includes(activeSpouse.name) || (activeSpouse.type === 'kokos' && l.title.includes('Kokoş Eş')) || (activeSpouse.type === 'kumarbaz' && (l.title.includes('Vurdumduymaz Eş') || l.title.includes('Kumarbaz Eş')))).length === 0 ? (
                   <p className="modal-card-3d text-xs text-[#6E624C] rounded-xl p-2.5">
                     İlk harcaması yakında sürpriz şekilde görünecek.
                   </p>
@@ -2515,7 +2668,8 @@ export default function App() {
                       (l) =>
                         l.title.includes(activeSpouse.name) ||
                         (activeSpouse.type === 'kokos' && l.title.includes('Kokoş Eş')) ||
-                        (activeSpouse.type === 'kumarbaz' && l.title.includes('Kumarbaz Eş'))
+                        (activeSpouse.type === 'kumarbaz' &&
+                          (l.title.includes('Vurdumduymaz Eş') || l.title.includes('Kumarbaz Eş')))
                     )
                     .slice(0, 5)
                     .map((log) => (
@@ -2660,6 +2814,19 @@ export default function App() {
           />
         )}
 
+      {/* Day 25 City Domination Unlock Modal */}
+      {gameState.phase === 'PLAYING' &&
+        !gameState.divorceEvent?.ackPending &&
+        !(gameState.venture?.collapsed && gameState.venture.collapsePendingSale) &&
+        gameState.cityDomination?.unlocked &&
+        gameState.cityDomination.unlockAckPending && (
+          <CityUnlockModal
+            day={gameState.day}
+            onGoToCityMap={() => handleAcknowledgeCityUnlock(true)}
+            onContinue={() => handleAcknowledgeCityUnlock(false)}
+          />
+        )}
+
       {/* Day 55 Turkey City Management Unlock Modal */}
       {gameState.phase === 'PLAYING' &&
         !gameState.divorceEvent?.ackPending &&
@@ -2670,6 +2837,18 @@ export default function App() {
             day={gameState.day}
             onGoToTurkeyMap={() => handleAcknowledgeTurkeyUnlock(true)}
             onContinue={() => handleAcknowledgeTurkeyUnlock(false)}
+          />
+        )}
+
+      {/* 6/6 City License Celebration Modal (when unlocked prior to Day 55 Turkey) */}
+      {gameState.phase === 'PLAYING' &&
+        !gameState.turkey?.unlockAckPending &&
+        gameState.cityDomination?.completed &&
+        gameState.cityDomination.licenseAckPending && (
+          <CityLicenseModal
+            day={gameState.day}
+            dailyDividend={cityPortfolio.effectiveDailyDividend}
+            onAcknowledge={handleAcknowledgeCityLicense}
           />
         )}
 
@@ -2685,26 +2864,83 @@ export default function App() {
           />
         )}
 
-      {/* Locked Hint Modal if Clicked at Day 53-54 Before Day 55 */}
+      {/* Locked Hint Modal if City Clicked Before Day 25 */}
+      {showCityLockedInfo && (
+        <StageOverlayModal
+          title="Şehir Hakimiyeti"
+          subtitle={`${CITY_UNLOCK_DAY}. Günde Açılacak Yeni Bölüm`}
+          icon={<Building2 className="w-4 h-4 text-amber-300" />}
+          maxWidthClass="max-w-md"
+          onClose={() => setShowCityLockedInfo(false)}
+        >
+          <div className="space-y-3 text-xs sm:text-sm text-[#4A4132]">
+            <p>
+              <strong className="text-[#1E1B18]">{CITY_UNLOCK_DAY}. güne</strong> ulaştığında
+              kendi metropolündeki 6 bölgeye hakim olma mücadelesi başlayacak.
+            </p>
+            <div className="rounded-xl bg-[#FAF4E4] border border-[#E5DAC1] p-2.5 text-xs space-y-1">
+              <div>
+                • Her bölgede giriş şartını sağla, 3 hisse topla ve rakip patronu{' '}
+                <strong>3 Kart Düellosu</strong>nda yen.
+              </div>
+              <div>
+                • 6 bölgenin tamamını fetheden patronlar{' '}
+                <strong>{TURKEY_UNLOCK_DAY}. günde Türkiye Haritası</strong>na geçmeye hak kazanır!
+              </div>
+            </div>
+          </div>
+        </StageOverlayModal>
+      )}
+
+      {/* Locked Hint Modal if Turkey Clicked Before Day 55 or Before 6/6 City Domination */}
       {showTurkeyLockedInfo && (
         <StageOverlayModal
           title="Türkiye Şehir Yönetimi"
-          subtitle={`${TURKEY_UNLOCK_DAY}. Günde Açılacak Yeni Bölüm`}
+          subtitle={`${TURKEY_UNLOCK_DAY}. Gün + Şehir Hakimiyeti (6/6) Şartı`}
           icon={<Sparkles className="w-4 h-4 text-amber-300" />}
           maxWidthClass="max-w-md"
           onClose={() => setShowTurkeyLockedInfo(false)}
         >
           <div className="space-y-3 text-xs sm:text-sm text-[#4A4132]">
             <p>
-              <strong className="text-[#1E1B18]">{TURKEY_UNLOCK_DAY}. güne</strong> ulaştığında
-              81 ilin yer aldığı Türkiye haritası kilidi açılacak ve oyun{' '}
-              <strong className="text-[#1E1B18]">{MAX_GAME_DAY}. güne</strong> kadar devam
-              edecek!
+              81 ilin yer aldığı Türkiye haritasının kilidini açmak için iki şartı tamamlamalısın:
             </p>
-            <div className="rounded-xl bg-[#FAF4E4] border border-[#E5DAC1] p-2.5 text-xs">
-              Şehirleri satın alıp 🏭 Fabrika, 🏠 Ev, 🏫 Okul, 🏥 Hastane, 🛣️ Yol ve 🏬 AVM
-              kurabilecek, şehirler arası yol ağıyla kazancını katlayabileceksin.
+            <div className="rounded-xl bg-[#FAF4E4] border border-[#E5DAC1] p-2.5 text-xs space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span>1. Gün İlerlemesi ({TURKEY_UNLOCK_DAY}. Gün)</span>
+                <strong
+                  className={
+                    gameState.day >= TURKEY_UNLOCK_DAY ? 'text-emerald-700' : 'text-amber-800'
+                  }
+                >
+                  {gameState.day >= TURKEY_UNLOCK_DAY
+                    ? 'Tamamlandı ✓'
+                    : `${gameState.day}/${TURKEY_UNLOCK_DAY}`}
+                </strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>2. Şehir Hakimiyeti (6 Bölge Fethi)</span>
+                <strong
+                  className={cityPortfolio.completed ? 'text-emerald-700' : 'text-rose-700'}
+                >
+                  {cityPortfolio.completed
+                    ? '6/6 Tamam ✓'
+                    : `${cityPortfolio.conqueredCount}/6 Bölge`}
+                </strong>
+              </div>
             </div>
+            {gameState.cityDomination?.unlocked && !cityPortfolio.completed && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTurkeyLockedInfo(false);
+                  setShowCityScreen(true);
+                }}
+                className="hud-gold-cta w-full min-h-[42px] px-4 py-2 rounded-xl text-[#3B1E08] font-bold font-display text-xs cursor-pointer"
+              >
+                Şehir Haritasına Git ({cityPortfolio.conqueredCount}/6)
+              </button>
+            )}
           </div>
         </StageOverlayModal>
       )}
@@ -2735,7 +2971,7 @@ export default function App() {
             <p className="text-xs sm:text-sm text-[#5C513D]">
               Google hesabında kayıtlı bir oyun var ({cloudConflictState.day}. Gün · Net{' '}
               <strong className="font-mono-num text-[#1E1B18]">
-                {formatTL(getNetWorth(cloudConflictState))}
+                {formatGold(getNetWorth(cloudConflictState))}
               </strong>
               ). Hangisiyle devam etmek istersin?
             </p>

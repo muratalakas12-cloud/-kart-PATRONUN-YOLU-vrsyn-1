@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, Home, Scale } from 'lucide-react';
 import { ENVELOPES_PER_DAY, GameState, PROPERTY_MILESTONES } from '../types/game';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 import {
   getNetWorth,
   getNextPropertyMilestone,
@@ -85,7 +85,7 @@ export function GameHud({ state }: GameHudProps) {
               netWorth >= 0 ? 'text-[#1E1B18]' : 'text-rose-600'
             }`}
           >
-            {formatTL(netWorth)}
+            {formatGold(netWorth)}
           </span>
           <span className="font-mono-num text-[11px] text-orange-600 font-bold">
             (%{wealthProgressPct})
@@ -98,16 +98,16 @@ export function GameHud({ state }: GameHudProps) {
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <span className="text-emerald-800 font-bold">Nakit</span>
           <span className="font-mono-num font-bold text-emerald-700">
-            {formatTL(state.cash)}
+            {formatGold(state.cash)}
           </span>
         </div>
 
         <div className="bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <span className="text-sky-800 font-bold">
-            Banka <span className="text-[10px] opacity-80">(+{formatTL(expectedDailyBankInterest)})</span>
+            Banka <span className="text-[10px] opacity-80">(+{formatGold(expectedDailyBankInterest)})</span>
           </span>
           <span className="font-mono-num font-bold text-sky-700">
-            {formatTL(state.bankBalance)}
+            {formatGold(state.bankBalance)}
           </span>
         </div>
 
@@ -118,14 +118,14 @@ export function GameHud({ state }: GameHudProps) {
               totalDebt > 0 ? 'text-rose-700' : 'text-emerald-700'
             }`}
           >
-            {formatTL(totalDebt)}
+            {formatGold(totalDebt)}
           </span>
         </div>
 
         <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <span className="text-amber-900 font-bold">Günlük Gider</span>
           <span className="font-mono-num font-bold text-[#1E1B18]">
-            {formatTL(currentDailyExpense)}
+            {formatGold(currentDailyExpense)}
           </span>
         </div>
       </div>

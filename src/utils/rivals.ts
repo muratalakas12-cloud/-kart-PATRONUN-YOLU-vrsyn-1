@@ -93,7 +93,7 @@ export function tickRivalBalances(rivals: LiveRivalState[]): LiveRivalState[] {
       return { ...rival, lastChange: 0, lastEventLabel: '' };
     }
     const isGain = Math.random() < 0.52;
-    const magnitude = (12 + Math.floor(Math.random() * 68)) * 100; // 1.200 - 7.900 TL
+    const magnitude = (12 + Math.floor(Math.random() * 68)) * 100; // 1.200 - 7.900 Gold
     const delta = isGain ? magnitude : -magnitude;
     const nextWealth = Math.max(-25000, Math.min(350000, rival.netWorth + delta));
     const eventPool = isGain ? POSITIVE_EVENTS : NEGATIVE_EVENTS;

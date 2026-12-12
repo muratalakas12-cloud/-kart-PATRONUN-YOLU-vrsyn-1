@@ -5,7 +5,7 @@ import {
   StorageAuctionRound,
   StorageUnitTier,
 } from '../types/game';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 import { getLevelEconomyMultiplier } from './levelTiers';
 
 export interface StorageTierPreset {
@@ -56,6 +56,8 @@ export function getAuctionMarketMultiplier(marketCondition: MarketCondition): nu
       return 0.85;
     case 'TAX_AUDIT':
       return 0.92;
+    case 'CRISIS':
+      return 0.78;
     default:
       return 1.0;
   }
@@ -320,7 +322,7 @@ export function generateStorageAuctionRound(
   // Estimated valuation text for appraiser
   const estLow = round50(grossLootValue * 0.84);
   const estHigh = round50(grossLootValue * 1.18);
-  const estimatedRangeText = `${formatTL(estLow)} – ${formatTL(estHigh)}`;
+  const estimatedRangeText = `${formatGold(estLow)} – ${formatGold(estHigh)}`;
   const appraiserHint = pickRandom(clueSet.appraiserHints);
 
   // Rivals with distinct max budgets and bluff/aggressive traits so bots genuinely compete & win some rounds

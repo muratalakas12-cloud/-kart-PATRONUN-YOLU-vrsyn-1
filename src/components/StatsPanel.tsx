@@ -17,7 +17,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getNetWorth } from '../engine/gameEngine';
 import { fetchLeaderboard, type LeaderboardRow } from '../services/cloudGameService';
 import { GameState } from '../types/game';
-import { formatTL } from '../utils/format';
+import { formatGold } from '../utils/format';
 import {
   createDailyRivalSnapshot,
   tickRivalBalances,
@@ -185,7 +185,7 @@ export function StatsPanel({ state }: StatsPanelProps) {
     {
       id: 'bank-saver',
       title: 'Tasarrufçu',
-      description: 'Bankada 10.000+ TL biriktir',
+      description: 'Bankada 10.000+ Gold biriktir',
       unlocked: state.bankBalance >= 10000,
       Icon: Landmark,
       accentClass: 'bg-sky-100 text-sky-700 border-sky-300',
@@ -201,7 +201,7 @@ export function StatsPanel({ state }: StatsPanelProps) {
     {
       id: 'lucky-strike',
       title: 'Şans Avcısı',
-      description: 'Tek karttan 5.000+ TL kazan',
+      description: 'Tek karttan 5.000+ Gold kazan',
       unlocked: stats.biggestSingleReward >= 5000,
       Icon: Sparkles,
       accentClass: 'bg-amber-100 text-amber-700 border-amber-300',
@@ -225,7 +225,7 @@ export function StatsPanel({ state }: StatsPanelProps) {
     {
       id: 'club-100k',
       title: '100K Kulübü',
-      description: '100.000 TL net servete ulaş',
+      description: '100.000 Gold net servete ulaş',
       unlocked: myNetWorth >= 100000,
       Icon: Crown,
       accentClass: 'bg-purple-100 text-purple-700 border-purple-300',
@@ -233,7 +233,7 @@ export function StatsPanel({ state }: StatsPanelProps) {
     {
       id: 'apartment-owner',
       title: '1+1 Ev Sahibi',
-      description: 'Borçsuz 150.000 TL ile ev kazan',
+      description: 'Borçsuz 150.000 Gold ile ev kazan',
       unlocked: state.ownsApartment,
       Icon: Home,
       accentClass: 'bg-emerald-200 text-emerald-900 border-emerald-400',
@@ -373,7 +373,7 @@ export function StatsPanel({ state }: StatsPanelProps) {
                         }`}
                       >
                         {isGain ? '+' : ''}
-                        {formatTL(entry.lastChange)}
+                        {formatGold(entry.lastChange)}
                       </span>
                     )}
                     <span
@@ -381,7 +381,7 @@ export function StatsPanel({ state }: StatsPanelProps) {
                         entry.netWorth >= 0 ? 'text-emerald-700' : 'text-rose-600'
                       }`}
                     >
-                      {formatTL(entry.netWorth)}
+                      {formatGold(entry.netWorth)}
                     </span>
                   </div>
                 </div>
@@ -395,7 +395,7 @@ export function StatsPanel({ state }: StatsPanelProps) {
                 Senin Sıran (İlk 10 Dışı)
               </span>
               <span className="font-mono-num font-bold text-[#1E1B18] whitespace-nowrap">
-                {formatTL(myNetWorth)}
+                {formatGold(myNetWorth)}
               </span>
             </div>
           )}

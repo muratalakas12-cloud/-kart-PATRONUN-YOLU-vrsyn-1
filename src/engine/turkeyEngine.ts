@@ -23,7 +23,7 @@ import {
   TurkeyState,
   TurkeyTransportMode,
 } from '../types/game';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 
 export type TurkeyBannerKind = 'istanbul' | 'ankara' | 'izmir' | 'coast' | 'anatolia';
 
@@ -553,7 +553,7 @@ export function getCityHourlyIncome(
   cityMeta: TurkeyCityMeta,
   ownedCity: OwnedTurkeyCity
 ): number {
-  // Rule 2: Buying a city alone produces 0 TL until an income-producing investment is built.
+  // Rule 2: Buying a city alone produces 0 Gold until an income-producing investment is built.
   let baseHourly = 0;
   for (const item of TURKEY_INVESTMENT_CATALOG) {
     const count = ownedCity.investments[item.type] ?? 0;
@@ -827,8 +827,8 @@ export function purchaseTurkeyCityAction(state: GameState, cityId: string): Game
     envelopeNumber: state.envelopesOpenedToday,
     type: 'SURPRISE' as const,
     title: `${meta.name} Satın Alındı!`,
-    summary: `${formatTL(meta.purchasePrice)} bedelle mülkiyetine geçti. Gelir için yatırım yapmalısın.`,
-    amountText: `-${formatTL(meta.purchasePrice)}`,
+    summary: `${formatGold(meta.purchasePrice)} bedelle mülkiyetine geçti. Gelir için yatırım yapmalısın.`,
+    amountText: `-${formatGold(meta.purchasePrice)}`,
     isPositive: true,
   };
 
@@ -920,7 +920,7 @@ export function buildCityInvestmentAction(
     summary: leveledUp
       ? `${item.effectLabel} · Şehir ${nextLevel}. seviyeye yükseldi!`
       : `${item.effectLabel} (+${item.devPoints} Gelişim)`,
-    amountText: `-${formatTL(cost)}`,
+    amountText: `-${formatGold(cost)}`,
     isPositive: true,
   };
 
@@ -993,7 +993,7 @@ export function buildTurkeyRoadAction(
     type: 'SURPRISE' as const,
     title: `${cityA.name} – ${cityB.name} ${modeLabel}`,
     summary: `Ulaşım ağı kuruldu! Her iki şehir +%${bonusPct} verimlilik kazandı.`,
-    amountText: `-${formatTL(cost)}`,
+    amountText: `-${formatGold(cost)}`,
     isPositive: true,
   };
 
@@ -1108,7 +1108,7 @@ export function buildTurkeyBatchRoutesAction(
     type: 'SURPRISE' as const,
     title: `${cityA.name} – ${scopeLabel} ${modeLabel}`,
     summary: `${newRoads.length} şehirle ${modeLabel.toLocaleLowerCase('tr-TR')} kuruldu! Her hat +%${bonusPct} verimlilik sağlar.`,
-    amountText: `-${formatTL(summary.totalCost)}`,
+    amountText: `-${formatGold(summary.totalCost)}`,
     isPositive: true,
   };
 
@@ -1184,9 +1184,9 @@ export function collectTurkeyIncomeAction(state: GameState, targetCityId?: strin
     type: 'CASH' as const,
     title: targetMeta ? `${targetMeta.name} Geliri Toplandı` : 'Türkiye Şehir Gelirleri Toplandı',
     summary: kayaActive
-      ? `${formatTL(playerShare)} kasana aktarıldı · ${formatTL(kayaShare)} Başmühendis Kaya bütçesine gitti.`
-      : `${formatTL(playerShare)} şehir geliri nakit bakiyene aktarıldı.`,
-    amountText: `+${formatTL(playerShare)}`,
+      ? `${formatGold(playerShare)} kasana aktarıldı · ${formatGold(kayaShare)} Başmühendis Kaya bütçesine gitti.`
+      : `${formatGold(playerShare)} şehir geliri nakit bakiyene aktarıldı.`,
+    amountText: `+${formatGold(playerShare)}`,
     isPositive: true,
   };
 
@@ -1291,7 +1291,8 @@ export function rollTurkeyDailyEconomicShock(
   const lastShockDay = currentTurkey.lastShockDay ?? 0;
   const shouldTriggerFirst = !lastShockDay && nextDay >= TURKEY_UNLOCK_DAY + 1;
   const cooldownMet = nextDay - lastShockDay >= 2;
-  const triggerChance = shouldTriggerFirst ? 1 : cooldownMet ? 0.65 : 0;
+  const lateShockChance = nextDay >= 75 ? 0.8 : nextDay >= 65 ? 0.72 : 0.65;
+  const triggerChance = shouldTriggerFirst ? 1 : cooldownMet ? lateShockChance : 0;
 
   if (Math.random() >= triggerChance) {
     return { turkey: currentTurkey, startedShock: null, expiredTitle };
@@ -1299,7 +1300,14 @@ export function rollTurkeyDailyEconomicShock(
 
   const durationDays = Math.random() < 0.5 ? 2 : 3;
   const endDay = nextDay + durationDays - 1;
-  const roll = Math.random();
+  // İlerleyen günlerde (65. gün+) makro ekonomik kriz şokları daha sık çıkar
+  const rawRoll = Math.random();
+  const roll =
+    nextDay >= 75
+      ? Math.min(0.99, rawRoll * 0.72 + 0.27)
+      : nextDay >= 65
+      ? Math.min(0.99, rawRoll * 0.84 + 0.15)
+      : rawRoll;
   let newShock: TurkeyEconomicShock;
 
   if (roll < 0.16) {
@@ -1572,8 +1580,8 @@ export function hireTurkeyBotAction(state: GameState): GameState {
     envelopeNumber: state.envelopesOpenedToday,
     type: 'SURPRISE' as const,
     title: `${nextBot.name} İşe Alındı`,
-    summary: `${formatTL(TURKEY_BOT_HIRE_COST)} tek seferlik sözleşme ile şehirler artık otomatik geliştirilecek.`,
-    amountText: `-${formatTL(TURKEY_BOT_HIRE_COST)}`,
+    summary: `${formatGold(TURKEY_BOT_HIRE_COST)} tek seferlik sözleşme ile şehirler artık otomatik geliştirilecek.`,
+    amountText: `-${formatGold(TURKEY_BOT_HIRE_COST)}`,
     isPositive: true,
   };
 
@@ -1946,7 +1954,7 @@ export function runTurkeyBotCycleAction(
         type: 'SURPRISE' as const,
         title: `Kaya: ${pairTitle} ${routeCandidate.modeLabel}`,
         summary: `Kaya bütçesinden ulaşım ağı kuruldu! Her iki şehir +%${routeCandidate.bonusPct} verimlilik kazandı.`,
-        amountText: `-${formatTL(routeCandidate.totalCost)}`,
+        amountText: `-${formatGold(routeCandidate.totalCost)}`,
         isPositive: true,
       });
       continue;
@@ -2005,7 +2013,7 @@ export function runTurkeyBotCycleAction(
       summary: leveledUp
         ? `Kaya bütçesinden en ucuz geliştirme yapıldı ve şehir Sv.${buildingCandidate.nextLevel} oldu!`
         : 'Toplanan gelirin %50 Kaya payından otomatik geliştirme kuruldu.',
-      amountText: `-${formatTL(buildingCandidate.totalCost)}`,
+      amountText: `-${formatGold(buildingCandidate.totalCost)}`,
       isPositive: true,
     });
   }
@@ -2028,10 +2036,10 @@ export function runTurkeyBotCycleAction(
       .join(', ');
     const moreSuffix = builtEntries.length > 4 ? ` +${builtEntries.length - 4} diğer` : '';
     summaryText = `${builtEntries.length} şehir ve ulaşım yatırımı kuruldu: ${citySummary}${moreSuffix}.${
-      remainingReserve > 0 ? ` Kalan Kaya bütçesi: ${formatTL(remainingReserve)}.` : ''
+      remainingReserve > 0 ? ` Kalan Kaya bütçesi: ${formatGold(remainingReserve)}.` : ''
     }`;
   } else if (remainingReserve > 0) {
-    summaryText = `Kaya bütçesinde ${formatTL(remainingReserve)} birikti; sıradaki en ucuz şehir veya ulaşım yatırımına ulaştığında otomatik kurulacak.`;
+    summaryText = `Kaya bütçesinde ${formatGold(remainingReserve)} birikti; sıradaki en ucuz şehir veya ulaşım yatırımına ulaştığında otomatik kurulacak.`;
   } else {
     summaryText =
       'Türkiye gelirlerini topladığında yarısı (%50) otomatik bütçeme aktarılır; tüm şehir ve ulaşım yatırımlarını en ucuzundan kurarım.';

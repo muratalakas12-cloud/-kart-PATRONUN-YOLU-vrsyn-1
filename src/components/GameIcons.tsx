@@ -797,7 +797,7 @@ export function ScrollReceipt3DIcon({ className = 'w-10 h-10' }: { className?: s
         fontWeight="900"
         fontFamily="sans-serif"
       >
-        ₺
+        G
       </text>
     </svg>
   );
@@ -983,7 +983,7 @@ export function CashStack3DIcon({ className = 'w-6 h-6' }: { className?: string 
       <rect x="24" y="11" width="11.5" height="23.5" rx="2" fill={`url(#cs-band-${uid})`} stroke="#92400E" strokeWidth="1.3" />
       <circle cx="29.75" cy="22.75" r="4.2" fill="#16A34A" stroke="#FEF08A" strokeWidth="1.1" />
       <text x="29.75" y="25.2" textAnchor="middle" fill="#FEF9C3" fontSize="6.5" fontWeight="900" fontFamily="sans-serif">
-        ₺
+        G
       </text>
     </svg>
   );
@@ -1185,3 +1185,70 @@ export function SettingsGear3DIcon({ className = 'w-6 h-6' }: { className?: stri
     </svg>
   );
 }
+
+export function CitySkyline3DIcon({ className = 'w-10 h-10' }: { className?: string }) {
+  const uid = useId().replace(/:/g, '');
+  return (
+    <svg viewBox="0 0 56 56" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={`cs-tower-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#60A5FA" />
+          <stop offset="48%" stopColor="#2563EB" />
+          <stop offset="100%" stopColor="#1E3A8A" />
+        </linearGradient>
+        <linearGradient id={`cs-left-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="100%" stopColor="#047857" />
+        </linearGradient>
+        <linearGradient id={`cs-right-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+        <linearGradient id={`cs-crown-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FEF9C3" />
+          <stop offset="55%" stopColor="#FACC15" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+      </defs>
+
+      <ellipse cx="28" cy="50" rx="21" ry="3.2" fill="#0F172A" fillOpacity="0.32" />
+
+      {/* Left District Building */}
+      <rect x="6" y="24" width="14" height="23" rx="2.5" fill={`url(#cs-left-${uid})`} stroke="#064E3B" strokeWidth="1.5" />
+      <rect x="9" y="28" width="3" height="3" rx="0.8" fill="#DCFCE7" />
+      <rect x="14" y="28" width="3" height="3" rx="0.8" fill="#DCFCE7" />
+      <rect x="9" y="34" width="3" height="3" rx="0.8" fill="#DCFCE7" />
+      <rect x="14" y="34" width="3" height="3" rx="0.8" fill="#DCFCE7" />
+
+      {/* Right District Building */}
+      <rect x="36" y="21" width="14" height="26" rx="2.5" fill={`url(#cs-right-${uid})`} stroke="#78350F" strokeWidth="1.5" />
+      <rect x="39" y="25" width="3" height="3" rx="0.8" fill="#FEF9C3" />
+      <rect x="44" y="25" width="3" height="3" rx="0.8" fill="#FEF9C3" />
+      <rect x="39" y="31" width="3" height="3" rx="0.8" fill="#FEF9C3" />
+      <rect x="44" y="31" width="3" height="3" rx="0.8" fill="#FEF9C3" />
+      <rect x="39" y="37" width="3" height="3" rx="0.8" fill="#FEF9C3" />
+      <rect x="44" y="37" width="3" height="3" rx="0.8" fill="#FEF9C3" />
+
+      {/* Center Plaza Skyscraper */}
+      <rect x="19" y="13" width="18" height="34" rx="3" fill={`url(#cs-tower-${uid})`} stroke="#0F172A" strokeWidth="1.6" />
+      <line x1="21.5" y1="15.5" x2="34.5" y2="15.5" stroke="#BAE6FD" strokeWidth="1.3" strokeLinecap="round" strokeOpacity="0.8" />
+      <rect x="22.5" y="19" width="4" height="4" rx="1" fill="#FEF08A" />
+      <rect x="29.5" y="19" width="4" height="4" rx="1" fill="#FEF08A" />
+      <rect x="22.5" y="26" width="4" height="4" rx="1" fill="#E0F2FE" />
+      <rect x="29.5" y="26" width="4" height="4" rx="1" fill="#E0F2FE" />
+      <rect x="22.5" y="33" width="4" height="4" rx="1" fill="#E0F2FE" />
+      <rect x="29.5" y="33" width="4" height="4" rx="1" fill="#E0F2FE" />
+      <rect x="25.5" y="40" width="5" height="7" rx="1.2" fill="#0F172A" />
+
+      {/* Golden Crown Topper */}
+      <path
+        d="M21 12 L23 6 L28 9.5 L33 6 L35 12 Z"
+        fill={`url(#cs-crown-${uid})`}
+        stroke="#78350F"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+

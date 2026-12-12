@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { GameState, MysteryFundState } from '../types/game';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 import { getMysteryFundInvestAmount } from '../engine/mysteryFundEngine';
 
 function MysteriousFigureArtwork() {
@@ -142,7 +142,7 @@ export function MysteryFundOfferModal({
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-bold text-amber-300">Yatırılacak Payı Seç</span>
               <span className="text-slate-300 font-mono-num">
-                Mevcut Bakiye: <strong className="text-white">{formatTL(totalBalance)}</strong>
+                Mevcut Bakiye: <strong className="text-white">{formatGold(totalBalance)}</strong>
               </span>
             </div>
 
@@ -170,13 +170,13 @@ export function MysteryFundOfferModal({
               <div>
                 <div className="text-[10px] text-slate-400">Fona Aktarılacak</div>
                 <div className="font-mono-num font-bold text-amber-300 truncate">
-                  {formatTL(investAmount)}
+                  {formatGold(investAmount)}
                 </div>
               </div>
               <div className="border-x border-slate-700/70 px-1">
                 <div className="text-[10px] text-slate-400">Sende Kalan</div>
                 <div className="font-mono-num font-bold text-sky-300 truncate">
-                  {formatTL(remainingBalance)}
+                  {formatGold(remainingBalance)}
                 </div>
               </div>
               <div>
@@ -212,7 +212,7 @@ export function MysteryFundOfferModal({
             onClick={() => onAccept(selectedRatio)}
             className="hud-gold-cta min-h-[42px] px-5 py-2 rounded-xl text-[#3B1E08] font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Kabul Et &amp; Yatır ({formatTL(investAmount)})
+            Kabul Et &amp; Yatır ({formatGold(investAmount)})
           </button>
         </div>
       </motion.div>
@@ -263,7 +263,7 @@ export function MysteryFundStatusPanel({ fund }: MysteryFundStatusPanelProps) {
                 isCrashed ? 'text-rose-700' : 'text-emerald-400'
               }`}
             >
-              {formatTL(fund.currentBalance)}
+              {formatGold(fund.currentBalance)}
             </div>
           </div>
         </div>
@@ -277,7 +277,7 @@ export function MysteryFundStatusPanel({ fund }: MysteryFundStatusPanelProps) {
             <div className={`text-[10px] ${isCrashed ? 'text-rose-700' : 'text-slate-300'}`}>
               Yatırılan Ana Para
             </div>
-            <div className="font-mono-num font-bold">{formatTL(fund.investedAmount)}</div>
+            <div className="font-mono-num font-bold">{formatGold(fund.investedAmount)}</div>
           </div>
           <div
             className={`rounded-xl p-2 border ${
@@ -292,7 +292,7 @@ export function MysteryFundStatusPanel({ fund }: MysteryFundStatusPanelProps) {
                 isCrashed ? 'text-rose-600' : 'text-emerald-400'
               }`}
             >
-              {isCrashed ? `-${formatTL(fund.totalFakeProfit)}` : `+${formatTL(fund.totalFakeProfit)} (+%${profitPct})`}
+              {isCrashed ? `-${formatGold(fund.totalFakeProfit)}` : `+${formatGold(fund.totalFakeProfit)} (+%${profitPct})`}
             </div>
           </div>
           <div
@@ -360,7 +360,7 @@ export function MysteryFundStatusPanel({ fund }: MysteryFundStatusPanelProps) {
                   </div>
                   <div className="text-right shrink-0 font-mono-num">
                     <span className={`font-bold ${isGain ? 'text-emerald-700' : 'text-rose-600'}`}>
-                      {isGain ? `+${formatTL(h.profit)} (+%${h.ratePct})` : formatTL(h.profit)}
+                      {isGain ? `+${formatGold(h.profit)} (+%${h.ratePct})` : formatGold(h.profit)}
                     </span>
                   </div>
                 </div>
@@ -436,20 +436,20 @@ export function MysteryFundCrashModal({
             <div className="flex items-center justify-between gap-2">
               <span className="text-rose-200">Fona Yatırılan Ana Para (Battı)</span>
               <span className="font-mono-num font-bold text-rose-400">
-                -{formatTL(fund.investedAmount)}
+                -{formatGold(fund.investedAmount)}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-rose-200">3 Günlük Sahte Fon Kârı (Buharlaştı)</span>
               <span className="font-mono-num font-bold text-rose-400">
-                -{formatTL(fund.totalFakeProfit)}
+                -{formatGold(fund.totalFakeProfit)}
               </span>
             </div>
             {crashFee > 0 && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-rose-200">Takas &amp; Bloke Kesintisi (Bakiyenden Düştü)</span>
                 <span className="font-mono-num font-bold text-rose-400">
-                  -{formatTL(crashFee)}
+                  -{formatGold(crashFee)}
                 </span>
               </div>
             )}
@@ -458,7 +458,7 @@ export function MysteryFundCrashModal({
                 <ShieldAlert className="w-4 h-4 text-rose-400" />
                 Toplam Gerçek Kayıp
               </span>
-              <span className="font-mono-num text-rose-300">-{formatTL(totalRealLoss)}</span>
+              <span className="font-mono-num text-rose-300">-{formatGold(totalRealLoss)}</span>
             </div>
           </div>
         </div>

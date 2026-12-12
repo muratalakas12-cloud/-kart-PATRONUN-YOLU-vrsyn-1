@@ -1,6 +1,6 @@
 import { ArrowRight, CalendarCheck, TrendingDown, TrendingUp } from 'lucide-react';
 import { DaySummaryReport } from '../types/game';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 import { getMarketConditionMeta } from '../engine/gameEngine';
 
 interface DaySummaryModalProps {
@@ -51,7 +51,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
 
   const formatDelta = (delta: number) => {
     const sign = delta > 0 ? '+' : '';
-    return `${sign}${formatTL(delta, true)}`;
+    return `${sign}${formatGold(delta, true)}`;
   };
 
   return (
@@ -121,8 +121,8 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
                   const roundedDelta = Math.round(row.delta);
                   const deltaStr =
                     roundedDelta === 0
-                      ? '0 TL'
-                      : `${roundedDelta > 0 ? '+' : ''}${formatTL(roundedDelta)}`;
+                      ? '0 Gold'
+                      : `${roundedDelta > 0 ? '+' : ''}${formatGold(roundedDelta)}`;
 
                   return (
                     <tr
@@ -137,7 +137,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
                         {shortLabel}
                       </td>
                       <td className="py-1.5 px-1.5 sm:px-3 text-right font-mono-num text-[#6E624C] truncate">
-                        {formatTL(row.before)}
+                        {formatGold(row.before)}
                       </td>
                       <td
                         className={`py-1.5 px-1.5 sm:px-3 text-right font-mono-num font-bold truncate ${
@@ -151,7 +151,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
                         {deltaStr}
                       </td>
                       <td className="py-1.5 px-2 sm:px-3 text-right font-mono-num font-bold text-[#1E1B18] truncate">
-                        {formatTL(row.after)}
+                        {formatGold(row.after)}
                       </td>
                     </tr>
                   );
@@ -195,24 +195,24 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
             Gün Sonu Otomatik İşlemler
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[#5C513D]">Banka Faizi Kazancı (%2 bileşik)</span>
+            <span className="text-[#5C513D]">Banka Faizi Kazancı (günlük bileşik)</span>
             <span className="font-mono-num font-bold text-sky-700 whitespace-nowrap shrink-0">
-              +{formatTL(report.bankInterestEarned, true)}
+              +{formatGold(report.bankInterestEarned, true)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[#5C513D]">Borçlara İşleyen Faiz</span>
             <span className="font-mono-num font-bold text-rose-600 whitespace-nowrap shrink-0">
               {report.debtInterestAdded > 0
-                ? `+${formatTL(report.debtInterestAdded, true)}`
-                : '0 TL'}
+                ? `+${formatGold(report.debtInterestAdded, true)}`
+                : '0 Gold'}
             </span>
           </div>
           {report.apartmentRentEarned !== undefined && report.apartmentRentEarned > 0 && (
             <div className="flex items-center justify-between gap-2 text-emerald-700 font-bold">
               <span>Gayrimenkul Kira Geliri</span>
               <span className="font-mono-num whitespace-nowrap shrink-0">
-                +{formatTL(report.apartmentRentEarned)}
+                +{formatGold(report.apartmentRentEarned)}
               </span>
             </div>
           )}
@@ -228,7 +228,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
                 </span>
                 <span className="font-mono-num whitespace-nowrap shrink-0">
                   {report.ventureReport.netDelta >= 0 ? '+' : ''}
-                  {formatTL(report.ventureReport.netDelta)}
+                  {formatGold(report.ventureReport.netDelta)}
                 </span>
               </div>
               {report.ventureReport.netDelta > 0 && (
@@ -244,7 +244,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
                 Gizemli Özel Fon ({report.mysteryFundDayIndex ?? 1}/3. Gün Kârı)
               </span>
               <span className="font-mono-num whitespace-nowrap shrink-0">
-                +{formatTL(report.mysteryFundProfit)}
+                +{formatGold(report.mysteryFundProfit)}
               </span>
             </div>
           )}
@@ -260,7 +260,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
             <div className="flex items-center justify-between gap-2 text-rose-700 font-bold">
               <span className="truncate">Boşanma Davası Mal Paylaşımı (%80)</span>
               <span className="font-mono-num whitespace-nowrap shrink-0">
-                -{formatTL(report.divorceTakenTotal)}
+                -{formatGold(report.divorceTakenTotal)}
               </span>
             </div>
           )}
@@ -322,7 +322,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
             <div className="flex items-center justify-between gap-2 text-emerald-700 font-bold">
               <span className="truncate">Türkiye Şehir Geliri Birikti</span>
               <span className="font-mono-num whitespace-nowrap shrink-0">
-                +{formatTL(report.turkeyIncomeAccrued)}
+                +{formatGold(report.turkeyIncomeAccrued)}
               </span>
             </div>
           )}
@@ -341,15 +341,39 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono-num font-semibold text-[#5C340D]">
                 {report.turkeyBotReport.investmentCost > 0 && (
-                  <span>Yatırım: -{formatTL(report.turkeyBotReport.investmentCost)}</span>
+                  <span>Yatırım: -{formatGold(report.turkeyBotReport.investmentCost)}</span>
                 )}
                 {report.turkeyBotReport.commissionCost > 0 && (
-                  <span>Komisyon (%10): -{formatTL(report.turkeyBotReport.commissionCost)}</span>
+                  <span>Komisyon (%10): -{formatGold(report.turkeyBotReport.commissionCost)}</span>
                 )}
                 {report.turkeyBotReport.dailySalaryPaid > 0 && (
-                  <span>Günlük Maaş: -{formatTL(report.turkeyBotReport.dailySalaryPaid)}</span>
+                  <span>Günlük Maaş: -{formatGold(report.turkeyBotReport.dailySalaryPaid)}</span>
                 )}
               </div>
+            </div>
+          )}
+          {report.cityIncomeEarned !== undefined && report.cityIncomeEarned > 0 && (
+            <div className="flex items-center justify-between gap-2 text-emerald-700 font-bold">
+              <span className="truncate">Şehir Hakimiyeti Temettüsü</span>
+              <span className="font-mono-num whitespace-nowrap shrink-0">
+                +{formatGold(report.cityIncomeEarned)}
+              </span>
+            </div>
+          )}
+          {report.cityUnlockedToday && (
+            <div className="flex items-center justify-between gap-2 text-sky-800 font-bold">
+              <span className="truncate">🏙️ Şehir Hakimiyeti Açıldı!</span>
+              <span className="font-mono-num whitespace-nowrap shrink-0">
+                6 Bölge · Türkiye Kapısı
+              </span>
+            </div>
+          )}
+          {report.cityBlockedTurkeyHint && (
+            <div className="flex items-center justify-between gap-2 text-amber-800 font-bold">
+              <span className="truncate">🔒 Türkiye Kapısı Bekliyor</span>
+              <span className="font-mono-num whitespace-nowrap shrink-0">
+                Şehir 6/6 Tamamlanmalı
+              </span>
             </div>
           )}
           {report.turkeyUnlockedToday && (
@@ -371,9 +395,9 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
           <div className="flex items-center justify-between gap-2">
             <span className="text-[#5C513D] truncate">Günlük Giderler (Kira, Yemek, Ulaşım, Faturalar)</span>
             <span className="font-mono-num font-bold text-[#1E1B18] whitespace-nowrap shrink-0">
-              -{formatTL(report.expensesPaidFromCash)}
+              -{formatGold(report.expensesPaidFromCash)}
               {report.expensesUnpaidDebtCreated > 0
-                ? ` (+${formatTL(report.expensesUnpaidDebtCreated)} borç)`
+                ? ` (+${formatGold(report.expensesUnpaidDebtCreated)} borç)`
                 : ''}
             </span>
           </div>
@@ -381,7 +405,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
             <div className="flex items-center justify-between gap-2 text-amber-800 font-semibold">
               <span>Varlık Bakım Vergisi</span>
               <span className="font-mono-num font-bold whitespace-nowrap shrink-0">
-                -{formatTL(report.wealthTaxPaid)}
+                -{formatGold(report.wealthTaxPaid)}
               </span>
             </div>
           )}
@@ -389,7 +413,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
             <div className="flex items-center justify-between gap-2 text-orange-700 font-semibold">
               <span>{report.nextDay}. Gün Güncel Yaşam Gideri</span>
               <span className="font-mono-num font-bold whitespace-nowrap shrink-0">
-                {formatTL(report.nextDayExpenseAmount)}
+                {formatGold(report.nextDayExpenseAmount)}
               </span>
             </div>
           )}
@@ -398,8 +422,8 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
               <span className="truncate">{report.trafficFineTitle ?? 'Trafik Cezası'}</span>
               <span className="font-mono-num whitespace-nowrap shrink-0">
                 {report.trafficFinePaidCash && report.trafficFinePaidCash > 0
-                  ? `-${formatTL(report.trafficFinePaidCash)} (%25 indirimli)`
-                  : `+${formatTL(report.trafficFineAddedDebt ?? report.trafficFineAmount)} borç`}
+                  ? `-${formatGold(report.trafficFinePaidCash)} (%25 indirimli)`
+                  : `+${formatGold(report.trafficFineAddedDebt ?? report.trafficFineAmount)} borç`}
               </span>
             </div>
           )}
@@ -407,7 +431,7 @@ export function DaySummaryModal({ report, onContinue }: DaySummaryModalProps) {
             <div className="flex items-center justify-between gap-2 text-rose-700 font-bold">
               <span>İcra Otomatik Tahsilatı</span>
               <span className="font-mono-num whitespace-nowrap shrink-0">
-                -{formatTL(report.enforcementSeizedCash + report.enforcementSeizedBank)}
+                -{formatGold(report.enforcementSeizedCash + report.enforcementSeizedBank)}
               </span>
             </div>
           )}

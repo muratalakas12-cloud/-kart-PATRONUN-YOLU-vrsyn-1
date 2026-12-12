@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef } from 'react';
 import { AlertTriangle, ArrowRight, Clock, Gavel, Sparkles, Star, Zap } from 'lucide-react';
 import { ENVELOPES_PER_DAY, GameState, MAX_ENERGY } from '../types/game';
-import { formatTL } from '../utils/format';
+import { formatGold } from '../utils/format';
 import { soundFX } from '../utils/sound';
 import { EnvelopeCard } from './EnvelopeCard';
 import { getLevelEconomyMultiplier } from '../engine/levelTiers';
@@ -95,6 +95,7 @@ export const EnvelopeTable = memo(function EnvelopeTable({
   const isBigCelebration =
     opened !== null &&
     (opened.outcome.surpriseKind === 'jackpot' ||
+      opened.outcome.surpriseKind === 'crisis_hedge' ||
       opened.outcome.type === 'ITEM' ||
       (opened.outcome.type === 'CASH' && opened.outcome.amount >= cashBigThreshold));
 
@@ -117,11 +118,25 @@ export const EnvelopeTable = memo(function EnvelopeTable({
     ? isBigCelebration
       ? opened.outcome.surpriseKind === 'jackpot'
         ? 'Büyük İkramiye!'
+        : opened.outcome.surpriseKind === 'crisis_hedge'
+        ? 'Stratejik Kriz Kalkanı!'
         : opened.outcome.type === 'ITEM'
         ? 'Değerli Eşya Çıktı!'
         : 'Harika Kazanç!'
       : isSpouseOutcome
       ? 'Eyvah! Yeni Masraf Ortağı'
+      : opened.outcome.surpriseKind === 'economic_crisis'
+      ? 'EKONOMİK KRİZ DARBESİ!'
+      : opened.outcome.surpriseKind === 'market_shift'
+      ? isNegativeOutcome
+        ? 'ANİ PİYASA ŞOKU!'
+        : 'PİYASA RÜZGARI DÖNDÜ!'
+      : opened.outcome.surpriseKind === 'credit_crunch'
+      ? isNegativeOutcome
+        ? 'KREDİ SIKILAŞMASI!'
+        : 'BORÇSUZ PATRON ÖDÜLÜ!'
+      : opened.outcome.surpriseKind === 'liquidity_freeze'
+      ? 'ENFLASYON & NAKİT BASKISI!'
       : isNegativeOutcome
       ? 'Dikkat! Beklenmedik Gider'
       : 'Kısmetin Açıldı!'
@@ -135,17 +150,19 @@ export const EnvelopeTable = memo(function EnvelopeTable({
     ? `Her 30 dakikada +1 enerji dolar · Sonraki enerji: ${formatCountdownMs(nextEnergyRefillMs)}`
     : unlimited
     ? effectiveFee > 0
-      ? `Masa katılımı: ${formatTL(effectiveFee)} · Sınırsız Enerji`
+      ? `Masa katılımı: ${formatGold(effectiveFee)} · Sınırsız Enerji`
       : `Sınırsız Enerji · Katılım bedeli muaf`
     : effectiveFee > 0
-    ? `Masa katılımı: ${formatTL(effectiveFee)} · 1 ⚡ Enerji (${energy}/${MAX_ENERGY})`
+    ? `Masa katılımı: ${formatGold(effectiveFee)} · 1 ⚡ Enerji (${energy}/${MAX_ENERGY})`
     : `1 ⚡ Enerji (${energy}/${MAX_ENERGY}) · Nakit az olduğu için katılım bedeli muaf`;
 
   const outcomeDetailNote = opened
-    ? isSpouseOutcome
+    ? opened.outcome.strategicTag
+      ? opened.outcome.strategicTag
+      : isSpouseOutcome
       ? 'Her 10 kartta bir para harcar!'
       : opened.outcome.seizedAmount && opened.outcome.seizedAmount > 0
-      ? `İcra kesintisi: -${formatTL(opened.outcome.seizedAmount)}`
+      ? `İcra kesintisi: -${formatGold(opened.outcome.seizedAmount)}`
       : opened.outcome.type === 'ITEM'
       ? 'Otomatik satıldı · nakde eklendi'
       : opened.outcome.type === 'DEBT'

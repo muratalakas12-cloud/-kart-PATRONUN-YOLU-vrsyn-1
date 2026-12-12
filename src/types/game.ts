@@ -105,11 +105,29 @@ export interface EnvelopeOutcome {
     | 'rent_hike'
     | 'grace_period'
     | 'luxury_spouse'
-    | 'gambler_spouse';
+    | 'gambler_spouse'
+    | 'economic_crisis'
+    | 'market_shift'
+    | 'crisis_hedge'
+    | 'credit_crunch'
+    | 'liquidity_freeze';
   spouseType?: SpouseType;
   rentHikeRate?: number;
   seizedAmount?: number;
   netCashAdded?: number;
+  marketShiftTo?: MarketCondition;
+  strategicTag?: string;
+  badgeText?: string;
+  isPositiveOutcome?: boolean;
+  crisisScenarioId?:
+    | 'hedge_bank'
+    | 'hedge_dip'
+    | 'crunch_margin'
+    | 'inflation_cash'
+    | 'shift_boom'
+    | 'shift_recession'
+    | 'shift_crisis'
+    | 'shift_tax';
 }
 
 export interface SealedEnvelope {
@@ -174,6 +192,9 @@ export interface DaySummaryReport {
   turkeyShockStarted?: TurkeyEconomicShock | null;
   turkeyShockExpiredTitle?: string;
   turkeyBotReport?: TurkeyBotDailyReport | null;
+  cityIncomeEarned?: number;
+  cityUnlockedToday?: boolean;
+  cityBlockedTurkeyHint?: boolean;
   day100ReachedToday?: boolean;
   todayCounts: TodayEnvelopeCounts;
   dailyEvents: string[];
@@ -189,7 +210,7 @@ export interface DayHistoryPoint {
 
 export type ApartmentMode = 'rent_out' | 'live_in';
 
-export type MarketCondition = 'NORMAL' | 'BOOM' | 'RECESSION' | 'TAX_AUDIT';
+export type MarketCondition = 'NORMAL' | 'BOOM' | 'RECESSION' | 'TAX_AUDIT' | 'CRISIS';
 
 export interface PropertyMilestone {
   tier: number;
@@ -204,7 +225,7 @@ export const MAX_ENERGY = 20;
 export const ENERGY_REFILL_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes per +1 energy
 export const REALTIME_BANK_INTEREST_PER_SEC = 0.000005; // 0.0005%/sec (~0.9% per 30 min)
 export const MAX_REALTIME_BANK_ACCRUAL_SECONDS = 4 * 3600; // Max 4h per offline return
-export const MAX_REALTIME_BANK_ACCRUAL_CAP = 15000; // Max 15,000 TL per catch-up
+export const MAX_REALTIME_BANK_ACCRUAL_CAP = 15000; // Max 15,000 Gold per catch-up
 export const MAX_AUCTIONS_PER_DAY = 8; // Max storage auctions per game day
 export const AUCTION_ENERGY_DROP_COOLDOWN_MS = 10 * 60 * 1000; // 10 min cooldown per +1 auction energy drop
 export const VENTURE_OFFER_UNLOCK_DAY = 40;
@@ -212,9 +233,38 @@ export const VENTURE_PRICE_BALANCE_RATIO = 0.9;
 export const MYSTERY_FUND_UNLOCK_DAY = 46;
 export const DIVORCE_SHOCK_DAY = 53;
 export const VENTURE_COLLAPSE_DAY = 54;
+export const CITY_UNLOCK_DAY = 25;
 export const TURKEY_UNLOCK_DAY = 55;
 export const MAX_GAME_DAY = 100;
 export const FINAL_BANKRUPTCY_DAY = 55; // legacy constant kept only for safe hydration migration
+
+export type CityDistrictId =
+  | 'carsi'
+  | 'sanayi'
+  | 'liman'
+  | 'teknokent'
+  | 'finans'
+  | 'merkez_plaza';
+
+export interface CityDistrictProgress {
+  id: CityDistrictId;
+  sharesBought: number; // 0..3
+  conquered: boolean;
+  conqueredDay?: number;
+  duelAttempts: number;
+  lastDuelOutcome?: 'won' | 'lost';
+}
+
+export interface CityDominationState {
+  unlocked: boolean;
+  unlockedDay?: number;
+  unlockAckPending?: boolean;
+  completed: boolean;
+  completedDay?: number;
+  licenseAckPending?: boolean;
+  totalIncomeCollected: number;
+  districts: Record<CityDistrictId, CityDistrictProgress>;
+}
 
 export type TurkeyInvestmentType =
   | 'factory'
@@ -551,6 +601,7 @@ export interface GameStats {
   divorceEvent?: DivorceEventState | null;
   collapsedVentureSummary?: CollapsedVentureSummary | null;
   finalBankruptcy?: FinalBankruptcyState | null;
+  cityDomination?: CityDominationState | null;
   turkey?: TurkeyState | null;
   lastGiftClaimedLevel?: number;
   unclaimedQuestArchive?: DailyTask[];
@@ -623,6 +674,7 @@ export interface GameState {
   divorceEvent?: DivorceEventState | null;
   collapsedVentureSummary?: CollapsedVentureSummary | null;
   finalBankruptcy?: FinalBankruptcyState | null;
+  cityDomination?: CityDominationState | null;
   turkey?: TurkeyState | null;
   xp: number;
   level: number;

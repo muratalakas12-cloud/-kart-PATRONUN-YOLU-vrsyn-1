@@ -1,20 +1,25 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   BookOpen,
   Building2,
   CheckCircle2,
   ClipboardCheck,
   Cloud,
+  Coins,
   Crown,
+  Flame,
   Gift,
   Home,
+  Landmark,
+  Layers,
   Loader2,
   LogIn,
   LogOut,
   Megaphone,
   Music,
   RotateCcw,
+  Scale,
   Settings,
   Sparkles,
   Star,
@@ -33,8 +38,15 @@ import {
   getXpNeededForNextLevel,
 } from '../engine/gameEngine';
 import { getLevelEconomyMultiplier, getLevelTierInfo } from '../engine/levelTiers';
-import { ENVELOPES_PER_DAY, GameState, MAX_ENERGY, PROPERTY_MILESTONES } from '../types/game';
-import { formatTL } from '../utils/format';
+import {
+  DailyTask,
+  DailyTaskKind,
+  ENVELOPES_PER_DAY,
+  GameState,
+  MAX_ENERGY,
+  PROPERTY_MILESTONES,
+} from '../types/game';
+import { formatGold } from '../utils/format';
 import playerAvatarFallback from '../assets/images/player_avatar_1796889936416.jpg';
 
 interface StageOverlayModalProps {
@@ -126,6 +138,151 @@ export function StageOverlayModal({
   );
 }
 
+function getTaskCategoryVisual(kind: DailyTaskKind, isFootball = false) {
+  switch (kind) {
+    case 'OPEN_ENVELOPES':
+      return {
+        Icon: Layers,
+        badgeBg: 'from-sky-100 to-sky-200 border-sky-300 text-sky-700',
+      };
+    case 'BANK_DEPOSIT':
+      return {
+        Icon: Landmark,
+        badgeBg: 'from-indigo-100 to-sky-200 border-indigo-300 text-indigo-700',
+      };
+    case 'PAY_DEBT':
+      return {
+        Icon: Scale,
+        badgeBg: 'from-rose-100 to-amber-100 border-rose-300 text-rose-700',
+      };
+    case 'COLLECT_CASH':
+      return {
+        Icon: Coins,
+        badgeBg: 'from-emerald-100 to-emerald-200 border-emerald-300 text-emerald-700',
+      };
+    case 'VENTURE_WIN':
+      return {
+        Icon: isFootball ? Trophy : Building2,
+        badgeBg: 'from-emerald-100 to-amber-100 border-emerald-300 text-emerald-700',
+      };
+    case 'VENTURE_STREAK':
+      return {
+        Icon: Flame,
+        badgeBg: 'from-orange-100 to-amber-200 border-orange-300 text-orange-700',
+      };
+    case 'VENTURE_UPGRADE':
+      return {
+        Icon: Building2,
+        badgeBg: 'from-amber-100 to-amber-200 border-amber-300 text-amber-800',
+      };
+    case 'VENTURE_REPUTATION':
+    default:
+      return {
+        Icon: Star,
+        badgeBg: 'from-amber-100 to-yellow-200 border-amber-300 text-amber-700',
+      };
+  }
+}
+
+function TaskAnimatedStatusBadge({
+  task,
+  isReady,
+  isClaimed,
+  isFootball,
+  reducedMotion,
+}: {
+  task: DailyTask;
+  isReady: boolean;
+  isClaimed: boolean;
+  isFootball: boolean;
+  reducedMotion: boolean;
+}) {
+  const { Icon, badgeBg } = getTaskCategoryVisual(task.kind, isFootball);
+
+  if (isClaimed) {
+    return (
+      <div className="relative w-10 h-10 sm:w-11 sm:h-11 shrink-0 flex items-center justify-center">
+        {!reducedMotion && (
+          <motion.span
+            aria-hidden="true"
+            initial={{ scale: 0.7, opacity: 0.7 }}
+            animate={{ scale: [1, 1.24, 1], opacity: [0.45, 0, 0.45] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute inset-0 rounded-xl bg-emerald-400/50"
+          />
+        )}
+        <motion.div
+          initial={reducedMotion ? undefined : { scale: 0.6, rotate: -25 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+          className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-2 border-emerald-200 text-white flex items-center justify-center shadow-[0_3px_0_#047857,0_6px_12px_rgba(6,95,70,0.28)]"
+        >
+          <motion.div
+            animate={reducedMotion ? undefined : { scale: [1, 1.14, 1] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            <CheckCircle2 className="w-5 h-5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]" />
+          </motion.div>
+          <motion.span
+            aria-hidden="true"
+            animate={reducedMotion ? undefined : { rotate: [0, 18, -18, 0], scale: [0.9, 1.15, 0.9] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-300 border border-white text-[#3B1E08] flex items-center justify-center shadow"
+          >
+            <Sparkles className="w-2.5 h-2.5" />
+          </motion.span>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (isReady) {
+    return (
+      <div className="relative w-10 h-10 sm:w-11 sm:h-11 shrink-0 flex items-center justify-center">
+        {!reducedMotion && (
+          <motion.span
+            aria-hidden="true"
+            animate={{ scale: [0.95, 1.32, 0.95], opacity: [0.7, 0.1, 0.7] }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute inset-0 rounded-xl bg-amber-400/60"
+          />
+        )}
+        <motion.div
+          animate={
+            reducedMotion
+              ? undefined
+              : {
+                  y: [0, -2.5, 0],
+                  rotate: [0, -6, 6, 0],
+                  scale: [1, 1.06, 1],
+                }
+          }
+          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+          className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-b from-[#FEF08A] via-[#FACC15] to-[#D97706] border-2 border-[#FFFBEB] text-[#3B1E08] flex items-center justify-center shadow-[0_3px_0_#92400E,0_6px_14px_rgba(180,83,9,0.34)]"
+        >
+          <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5 drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]" />
+          <motion.span
+            aria-hidden="true"
+            animate={reducedMotion ? undefined : { scale: [0.85, 1.25, 0.85], opacity: [0.8, 1, 0.8] }}
+            transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 border border-white text-white flex items-center justify-center shadow"
+          >
+            <CheckCircle2 className="w-2.5 h-2.5" />
+          </motion.span>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-b border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_0_rgba(120,53,15,0.12)] ${badgeBg}`}
+    >
+      <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+    </div>
+  );
+}
+
 interface DailyTasksModalProps {
   state: GameState;
   onClaimTask: (taskId: string) => void;
@@ -139,14 +296,50 @@ export function DailyTasksModal({
   onClaimAllTasks,
   onClose,
 }: DailyTasksModalProps) {
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const tasks = state.dailyTasks ?? [];
   const hasVentureTasks = tasks.some((t) => t.kind.startsWith('VENTURE_'));
-  const claimedCount = tasks.filter((t) => t.claimed).length;
+  const claimedToday = tasks.filter((t) => t.claimed);
+  const completedTodayCount = tasks.filter((t) => t.claimed || t.progress >= t.target).length;
+  const claimedCount = claimedToday.length;
   const isFootball = state.venture?.kind === 'football';
 
   const claimable = getClaimableTasksSummary(state);
   const ongoingToday = tasks.filter((t) => !t.claimed && t.progress < t.target);
-  const visibleTasks = [...claimable.readyToday, ...claimable.readyArchive, ...ongoingToday];
+  const activeTasks = [...claimable.readyToday, ...claimable.readyArchive, ...ongoingToday];
+  const visibleTasks = [...activeTasks, ...claimedToday];
+
+  // Detaylı ödül çubukları hesaplamaları (bugünkü görev havuzu + arşiv)
+  const archiveCash = claimable.readyArchive.reduce((s, t) => s + t.rewardCash, 0);
+  const archiveXp = claimable.readyArchive.reduce((s, t) => s + t.rewardXp, 0);
+  const claimedCashToday = claimedToday.reduce((s, t) => s + t.rewardCash, 0);
+  const claimedXpToday = claimedToday.reduce((s, t) => s + t.rewardXp, 0);
+  const readyCashAll = claimable.totalCash;
+  const readyXpAll = claimable.totalXp;
+  const totalPoolCash = Math.max(
+    1,
+    tasks.reduce((s, t) => s + t.rewardCash, 0) + archiveCash
+  );
+  const totalPoolXp = Math.max(
+    1,
+    tasks.reduce((s, t) => s + t.rewardXp, 0) + archiveXp
+  );
+  const maxTaskCash = Math.max(1, ...visibleTasks.map((t) => t.rewardCash));
+  const maxTaskXp = Math.max(1, ...visibleTasks.map((t) => t.rewardXp));
+
+  const claimedCashPct = Math.min(100, Math.round((claimedCashToday / totalPoolCash) * 100));
+  const readyCashPct = Math.min(
+    100 - claimedCashPct,
+    Math.round((readyCashAll / totalPoolCash) * 100)
+  );
+  const claimedXpPct = Math.min(100, Math.round((claimedXpToday / totalPoolXp) * 100));
+  const readyXpPct = Math.min(100 - claimedXpPct, Math.round((readyXpAll / totalPoolXp) * 100));
+
+  const completionPct =
+    tasks.length > 0 ? Math.min(100, Math.round((completedTodayCount / tasks.length) * 100)) : 100;
+  const xpNeeded = getXpNeededForNextLevel(state.level ?? 1);
+  const levelXpPct = Math.min(100, Math.round(((state.xp ?? 0) / Math.max(1, xpNeeded)) * 100));
+  const allTodayClaimed = tasks.length > 0 && ongoingToday.length === 0 && claimable.totalCount === 0;
 
   return (
     <StageOverlayModal
@@ -162,7 +355,130 @@ export function DailyTasksModal({
       maxWidthClass="max-w-xl"
       onClose={onClose}
     >
-      <div className="space-y-1.5 sm:space-y-2 [@media(max-height:480px)]:space-y-1.5">
+      <div className="space-y-2 sm:space-y-2.5 [@media(max-height:480px)]:space-y-1.5">
+        {/* Detaylı Günlük Ödül & İlerleme Çubukları Paneli */}
+        <div className="modal-card-3d rounded-2xl p-2.5 sm:p-3 space-y-2 border-2 border-[#E2D2AC]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold font-display text-[#3B1E08]">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+              <span>Günlük Ödül İlerleme Çubukları</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] font-bold font-mono-num">
+              <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-800">
+                {completedTodayCount}/{tasks.length} Tamam
+              </span>
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900">
+                Sv.{state.level ?? 1} (%{levelXpPct})
+              </span>
+            </div>
+          </div>
+
+          {/* Görev Tamamlama Segmentli Çubuğu */}
+          <div className="space-y-0.5">
+            <div className="flex items-center justify-between text-[10px] font-bold text-[#5C513D]">
+              <span>Görev Tamamlama Oranı</span>
+              <span className="font-mono-num text-[#1E1B18]">
+                {claimedCount} Alındı · {claimable.totalCount} Hazır · %{completionPct}
+              </span>
+            </div>
+            <div className="relative h-2.5 rounded-full bg-[#EFE5CE] border border-[#D8C79F] overflow-hidden shadow-inner">
+              <motion.div
+                initial={prefersReducedMotion ? false : { width: 0 }}
+                animate={{ width: `${completionPct}%` }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className="relative h-full rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-amber-400"
+              >
+                {!prefersReducedMotion && completionPct > 0 && (
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ x: ['-100%', '220%'] }}
+                    transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                    className="absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                  />
+                )}
+              </motion.div>
+              {tasks.length > 1 &&
+                Array.from({ length: tasks.length - 1 }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    aria-hidden="true"
+                    style={{ left: `${((idx + 1) / tasks.length) * 100}%` }}
+                    className="absolute inset-y-0 w-[1.5px] bg-white/75"
+                  />
+                ))}
+            </div>
+          </div>
+
+          {/* Detaylı Gold & XP Ödül Havuzu Çubukları */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+            <div className="rounded-xl bg-[#FAF4E4] border border-[#E5DAC1] px-2.5 py-1.5 space-y-1">
+              <div className="flex items-center justify-between gap-1 text-[10.5px] font-bold">
+                <span className="inline-flex items-center gap-1 text-emerald-800">
+                  <Coins className="w-3 h-3 text-emerald-600" />
+                  <span>Nakit Ödül Havuzu</span>
+                </span>
+                <span className="font-mono-num text-emerald-700">
+                  {formatGold(claimedCashToday + readyCashAll)} / {formatGold(totalPoolCash)}
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-[#E8DEC4] border border-[#D7C79E] overflow-hidden flex">
+                <motion.div
+                  initial={prefersReducedMotion ? false : { width: 0 }}
+                  animate={{ width: `${claimedCashPct}%` }}
+                  transition={{ duration: 0.4 }}
+                  className="h-full bg-emerald-500"
+                  title="Alınan Nakit"
+                />
+                <motion.div
+                  initial={prefersReducedMotion ? false : { width: 0 }}
+                  animate={{ width: `${readyCashPct}%` }}
+                  transition={{ duration: 0.45 }}
+                  className="h-full bg-amber-400"
+                  title="Alınmaya Hazır Nakit"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[9.5px] font-semibold text-[#6E624C] font-mono-num">
+                <span>Alınan: {formatGold(claimedCashToday)}</span>
+                <span className="text-amber-800 font-bold">
+                  Hazır: +{formatGold(readyCashAll)}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#FAF4E4] border border-[#E5DAC1] px-2.5 py-1.5 space-y-1">
+              <div className="flex items-center justify-between gap-1 text-[10.5px] font-bold">
+                <span className="inline-flex items-center gap-1 text-amber-800">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-600" />
+                  <span>XP Ödül Havuzu</span>
+                </span>
+                <span className="font-mono-num text-amber-800">
+                  {claimedXpToday + readyXpAll} / {totalPoolXp} XP
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-[#E8DEC4] border border-[#D7C79E] overflow-hidden flex">
+                <motion.div
+                  initial={prefersReducedMotion ? false : { width: 0 }}
+                  animate={{ width: `${claimedXpPct}%` }}
+                  transition={{ duration: 0.4 }}
+                  className="h-full bg-sky-500"
+                  title="Alınan XP"
+                />
+                <motion.div
+                  initial={prefersReducedMotion ? false : { width: 0 }}
+                  animate={{ width: `${readyXpPct}%` }}
+                  transition={{ duration: 0.45 }}
+                  className="h-full bg-amber-400"
+                  title="Alınmaya Hazır XP"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[9.5px] font-semibold text-[#6E624C] font-mono-num">
+                <span>Alınan: {claimedXpToday} XP</span>
+                <span className="text-amber-800 font-bold">Hazır: +{readyXpAll} XP</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {claimable.totalCount >= 2 && (
           <div className="rounded-xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-amber-100/90 to-emerald-50 px-2.5 sm:px-3 py-1.5 sm:py-2 [@media(max-height:480px)]:py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
             <div className="min-w-0">
@@ -170,7 +486,7 @@ export function DailyTasksModal({
                 {claimable.totalCount} Görev Ödülü Hazır!
               </div>
               <div className="text-[10.5px] sm:text-[11px] font-mono-num font-bold flex items-center gap-2">
-                <span className="text-emerald-700">+{formatTL(claimable.totalCash)}</span>
+                <span className="text-emerald-700">+{formatGold(claimable.totalCash)}</span>
                 <span className="text-amber-700">+{claimable.totalXp} XP</span>
               </div>
             </div>
@@ -185,10 +501,45 @@ export function DailyTasksModal({
           </div>
         )}
 
-        {visibleTasks.length === 0 ? (
-          <div className="modal-card-3d rounded-2xl p-4 sm:p-5 text-center space-y-1.5">
-            <div className="w-10 h-10 mx-auto rounded-xl bg-gradient-to-b from-emerald-100 to-emerald-200 border-2 border-emerald-400 flex items-center justify-center text-emerald-700 shadow-[0_2px_0_#10b981]">
-              <CheckCircle2 className="w-5 h-5" />
+        {allTodayClaimed && (
+          <div className="modal-card-3d rounded-2xl p-3 sm:p-4 text-center space-y-1.5 border-2 border-emerald-300 bg-gradient-to-b from-emerald-50/90 to-white">
+            <div className="relative w-12 h-12 mx-auto flex items-center justify-center">
+              {!prefersReducedMotion && (
+                <motion.span
+                  aria-hidden="true"
+                  animate={{ scale: [0.95, 1.38, 0.95], opacity: [0.6, 0, 0.6] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute inset-0 rounded-2xl bg-emerald-400/50"
+                />
+              )}
+              <motion.div
+                initial={prefersReducedMotion ? undefined : { scale: 0.5, rotate: -15 }}
+                animate={
+                  prefersReducedMotion
+                    ? { scale: 1, rotate: 0 }
+                    : { scale: 1, y: [0, -3, 0], rotate: [0, -4, 4, 0] }
+                }
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0.2 }
+                    : {
+                        scale: { type: 'spring', stiffness: 360, damping: 18 },
+                        y: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
+                        rotate: { duration: 3, repeat: Infinity, ease: 'easeInOut' },
+                      }
+                }
+                className="relative w-11 h-11 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-2 border-emerald-200 flex items-center justify-center text-white shadow-[0_4px_0_#047857,0_8px_16px_rgba(6,95,70,0.28)]"
+              >
+                <Trophy className="w-5.5 h-5.5 text-amber-200 drop-shadow" />
+                <motion.span
+                  aria-hidden="true"
+                  animate={prefersReducedMotion ? undefined : { scale: [0.8, 1.25, 0.8] }}
+                  transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-300 border-2 border-white text-[#3B1E08] flex items-center justify-center shadow"
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                </motion.span>
+              </motion.div>
             </div>
             <div className="text-sm sm:text-base font-bold font-display text-[#1E1B18]">
               Bugünkü Tüm Görevler Tamamlandı!
@@ -199,11 +550,14 @@ export function DailyTasksModal({
               çubuğunda yerini alacak.
             </p>
           </div>
-        ) : (
+        )}
+
+        {visibleTasks.length > 0 && (
           <AnimatePresence initial={false} mode="popLayout">
             {visibleTasks.map((task) => {
               const pct = Math.min(100, Math.round((task.progress / Math.max(1, task.target)) * 100));
-              const isReady = task.progress >= task.target;
+              const isClaimed = Boolean(task.claimed);
+              const isReady = !isClaimed && task.progress >= task.target;
               const isMoneyTask =
                 task.kind === 'BANK_DEPOSIT' ||
                 task.kind === 'PAY_DEBT' ||
@@ -211,6 +565,9 @@ export function DailyTasksModal({
               const isPercentTask = task.kind === 'VENTURE_REPUTATION';
               const isVentureTask = task.kind.startsWith('VENTURE_');
               const isArchivedDay = typeof task.day === 'number' && task.day < state.day;
+
+              const cashSharePct = Math.max(12, Math.round((task.rewardCash / maxTaskCash) * 100));
+              const xpSharePct = Math.max(12, Math.round((task.rewardXp / maxTaskXp) * 100));
 
               return (
                 <motion.div
@@ -220,14 +577,24 @@ export function DailyTasksModal({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: 24, scale: 0.96 }}
                   transition={{ duration: 0.2 }}
-                  className={`rounded-xl border-2 px-2.5 sm:px-3 py-1.5 sm:py-2 [@media(max-height:480px)]:py-1.5 flex items-center justify-between gap-2 sm:gap-3 shadow-xs ${
-                    isReady
+                  className={`rounded-xl border-2 px-2.5 sm:px-3 py-2 [@media(max-height:480px)]:py-1.5 flex items-center justify-between gap-2.5 sm:gap-3 shadow-xs ${
+                    isClaimed
+                      ? 'bg-gradient-to-b from-emerald-50/90 to-emerald-100/50 border-emerald-300'
+                      : isReady
                       ? 'bg-gradient-to-b from-amber-50 to-amber-100/90 border-amber-400'
                       : isVentureTask
                       ? 'bg-gradient-to-b from-[#FFFDF8] to-[#FEF3C7]/60 border-amber-300'
                       : 'bg-white border-[#E5DAC1]'
                   }`}
                 >
+                  <TaskAnimatedStatusBadge
+                    task={task}
+                    isReady={isReady}
+                    isClaimed={isClaimed}
+                    isFootball={isFootball}
+                    reducedMotion={prefersReducedMotion}
+                  />
+
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0 flex items-center gap-1.5">
@@ -252,53 +619,115 @@ export function DailyTasksModal({
                             {isFootball ? 'Kulüp' : 'Holding'}
                           </span>
                         )}
-                        <span className="text-xs sm:text-sm font-bold text-[#1E1B18] truncate">
+                        <span
+                          className={`text-xs sm:text-sm font-bold truncate ${
+                            isClaimed ? 'text-emerald-950' : 'text-[#1E1B18]'
+                          }`}
+                        >
                           {task.title}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 text-[10.5px] sm:text-[11px] font-mono-num font-bold">
-                        <span className="text-emerald-700">+{formatTL(task.rewardCash)}</span>
-                        <span className="text-amber-700">+{task.rewardXp} XP</span>
+
+                      <div className="shrink-0">
+                        {isClaimed ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold shadow-xs whitespace-nowrap">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Alındı</span>
+                          </span>
+                        ) : isReady ? (
+                          <motion.button
+                            type="button"
+                            whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
+                            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                            onClick={() => onClaimTask(task.id)}
+                            className="hud-gold-cta px-2.5 sm:px-3 py-1 rounded-lg text-[#3B1E08] font-bold text-xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <Sparkles className="w-3 h-3" />
+                            <span>Ödülü Al</span>
+                          </motion.button>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-lg bg-[#F3E9D2] text-[#6E624C] text-[10.5px] font-bold font-mono-num">
+                            %{pct}
+                          </span>
+                        )}
                       </div>
                     </div>
 
+                    {/* Görev Hedef İlerleme Çubuğu */}
                     <div className="flex items-center gap-2">
                       <div className="flex-1 h-2 rounded-full bg-[#EFE5CE] overflow-hidden border border-[#DFD2B4]">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            isReady
+                        <motion.div
+                          initial={prefersReducedMotion ? false : { width: 0 }}
+                          animate={{ width: `${pct}%` }}
+                          transition={{ duration: 0.35 }}
+                          className={`h-full rounded-full ${
+                            isClaimed
+                              ? 'bg-emerald-500'
+                              : isReady
                               ? 'bg-amber-500'
                               : isVentureTask
                               ? 'bg-emerald-500'
                               : 'bg-sky-500'
                           }`}
-                          style={{ width: `${pct}%` }}
                         />
                       </div>
                       <span className="text-[10px] font-mono-num font-bold text-[#5C513D] whitespace-nowrap shrink-0">
                         {isMoneyTask
-                          ? `${formatTL(task.progress)} / ${formatTL(task.target)}`
+                          ? `${formatGold(task.progress)} / ${formatGold(task.target)}`
                           : isPercentTask
                           ? `%${task.progress} / %${task.target}`
                           : `${task.progress} / ${task.target}`}
                       </span>
                     </div>
-                  </div>
 
-                  <div className="shrink-0">
-                    {isReady ? (
-                      <button
-                        type="button"
-                        onClick={() => onClaimTask(task.id)}
-                        className="hud-gold-cta px-2.5 sm:px-3 py-1.5 rounded-lg text-[#3B1E08] font-bold text-xs cursor-pointer whitespace-nowrap"
-                      >
-                        Ödülü Al
-                      </button>
-                    ) : (
-                      <span className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#F3E9D2] text-[#6E624C] text-[10.5px] sm:text-[11px] font-bold font-mono-num">
-                        %{pct}
-                      </span>
-                    )}
+                    {/* Görev Bazlı Detaylı Gold & XP Ödül Çubukları */}
+                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                      <div className="rounded-lg bg-[#FAF4E4]/90 border border-[#E5DAC1] px-1.5 py-1 space-y-0.5">
+                        <div className="flex items-center justify-between text-[9.5px] font-bold font-mono-num">
+                          <span className="text-emerald-800">Nakit Ödül</span>
+                          <span className="text-emerald-700">+{formatGold(task.rewardCash)}</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[#E6DBC0] overflow-hidden">
+                          <motion.div
+                            initial={prefersReducedMotion ? false : { width: 0 }}
+                            animate={{
+                              width: `${isClaimed || isReady ? cashSharePct : Math.max(8, Math.round((cashSharePct * pct) / 100))}%`,
+                            }}
+                            transition={{ duration: 0.35 }}
+                            className={`h-full rounded-full ${
+                              isClaimed
+                                ? 'bg-emerald-500'
+                                : isReady
+                                ? 'bg-gradient-to-r from-emerald-500 to-amber-400'
+                                : 'bg-emerald-400/75'
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg bg-[#FAF4E4]/90 border border-[#E5DAC1] px-1.5 py-1 space-y-0.5">
+                        <div className="flex items-center justify-between text-[9.5px] font-bold font-mono-num">
+                          <span className="text-amber-800">Seviye XP</span>
+                          <span className="text-amber-700">+{task.rewardXp} XP</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[#E6DBC0] overflow-hidden">
+                          <motion.div
+                            initial={prefersReducedMotion ? false : { width: 0 }}
+                            animate={{
+                              width: `${isClaimed || isReady ? xpSharePct : Math.max(8, Math.round((xpSharePct * pct) / 100))}%`,
+                            }}
+                            transition={{ duration: 0.35 }}
+                            className={`h-full rounded-full ${
+                              isClaimed
+                                ? 'bg-sky-500'
+                                : isReady
+                                ? 'bg-amber-500'
+                                : 'bg-amber-400/80'
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </motion.div>
               );
@@ -380,7 +809,7 @@ export function DailyGiftModal({
             <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 sm:p-3.5 space-y-1">
               <div className="text-xs font-bold text-emerald-800">{lastGiftResult.label} Açıldı!</div>
               <div className="text-xl font-bold font-mono-num text-emerald-700">
-                +{formatTL(lastGiftResult.rewardCash)}
+                +{formatGold(lastGiftResult.rewardCash)}
               </div>
               <div className="text-xs font-bold text-amber-700">
                 +{lastGiftResult.rewardXp} Seviye XP
@@ -661,7 +1090,7 @@ export function SettingsProfileModal({
                 netWorth >= 0 ? 'text-emerald-700' : 'text-rose-600'
               }`}
             >
-              {formatTL(netWorth)}
+              {formatGold(netWorth)}
             </div>
             <div className="text-[10px] font-bold text-sky-700 font-mono-num mt-0.5">
               Kredi: {state.creditScore ?? 70}/100 · ⚡ {state.energy ?? MAX_ENERGY}/{MAX_ENERGY}
@@ -867,7 +1296,7 @@ export function SettingsProfileModal({
             <span className="inline-flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5 text-amber-700" />
               Oyun Kuralları &amp; Sıradaki Hedef (
-              {formatTL(
+              {formatGold(
                 getNextPropertyMilestone(state.propertyTier ?? 0)?.targetNetWorth ??
                   PROPERTY_MILESTONES[PROPERTY_MILESTONES.length - 1].targetNetWorth
               )}
@@ -884,11 +1313,11 @@ export function SettingsProfileModal({
               </li>
               <li>
                 · Her 10 kartta 1 gün geçer; günlük piyasa (Canlı/Durgun/Denetim) ödülleri etkiler
-                ve 50.000 TL üzeri net varlığa %1.5 varlık bakım vergisi uygulanır.
+                ve 50.000 Gold üzeri net varlığa %1.5 varlık bakım vergisi uygulanır.
               </li>
               <li>
                 · 4 gayrimenkul hedefi (1+1 Ev → 2+1 → Villa → Holding) için net servet, sıfır
-                borç, minimum gün ve Kredi Notu gerekir. (Aktif borç: {formatTL(totalDebt)})
+                borç, minimum gün ve Kredi Notu gerekir. (Aktif borç: {formatGold(totalDebt)})
               </li>
             </ul>
           )}

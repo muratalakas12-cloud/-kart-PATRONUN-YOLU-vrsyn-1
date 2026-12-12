@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { EnvelopeOutcome, SpouseItemKind, SpouseType } from '../types/game';
-import { formatTL } from '../utils/format';
+import { formatGold } from '../utils/format';
 import kokosSpousePortrait from '../assets/images/kokos_glam_portrait_1797001110205.jpg';
 import kokosPoseShopping from '../assets/images/kokos_pose_shopping_1797001227629.jpg';
 import kokosPoseVacation from '../assets/images/kokos_pose_vacation_1797001227028.jpg';
@@ -190,12 +190,84 @@ export function getOutcomeVisualTheme(outcome: EnvelopeOutcome): OutcomeVisualTh
       };
     case 'gambler_spouse':
       return {
-        categoryLabel: 'Kumarbaz Eş',
+        categoryLabel: 'Vurdumduymaz Eş',
         cardBgClass: 'from-[#EF4444] via-[#B91C1C] to-[#450A0A]',
         borderClass: 'border-[#FDE047]',
         pillBgClass: 'bg-[#2A0505]/90 border-[#FCA5A5]/60',
         amountTextClass: 'text-[#FDE047]',
         glowColor: 'rgba(239, 68, 68, 0.78)',
+        isNegative: true,
+      };
+    case 'economic_crisis':
+      return {
+        categoryLabel: 'Ekonomik Kriz',
+        cardBgClass: 'from-[#EF4444] via-[#991B1B] to-[#450A0A]',
+        borderClass: 'border-[#FCA5A5]',
+        pillBgClass: 'bg-[#2A0505]/90 border-[#FCA5A5]/65',
+        amountTextClass: 'text-[#FDE047]',
+        glowColor: 'rgba(239, 68, 68, 0.85)',
+        isNegative: true,
+      };
+    case 'market_shift':
+      if (outcome.isPositiveOutcome) {
+        return {
+          categoryLabel: 'Piyasa Dalgası',
+          cardBgClass: 'from-[#10B981] via-[#0284C7] to-[#1E3A8A]',
+          borderClass: 'border-[#FEF08A]',
+          pillBgClass: 'bg-[#082F49]/85 border-[#67E8F9]/60',
+          amountTextClass: 'text-[#FEF08A]',
+          glowColor: 'rgba(16, 185, 129, 0.8)',
+          isNegative: false,
+        };
+      }
+      return {
+        categoryLabel: 'Piyasa Şoku',
+        cardBgClass: 'from-[#F97316] via-[#DC2626] to-[#7F1D1D]',
+        borderClass: 'border-[#FDBA74]',
+        pillBgClass: 'bg-[#450A0A]/85 border-[#FCA5A5]/60',
+        amountTextClass: 'text-[#FDE047]',
+        glowColor: 'rgba(249, 115, 22, 0.82)',
+        isNegative: true,
+      };
+    case 'crisis_hedge':
+      return {
+        categoryLabel: 'Kriz Kalkanı',
+        cardBgClass: 'from-[#F59E0B] via-[#059669] to-[#064E3B]',
+        borderClass: 'border-[#FEF08A]',
+        pillBgClass: 'bg-[#022C22]/85 border-[#FDE047]/65',
+        amountTextClass: 'text-[#FEF08A]',
+        glowColor: 'rgba(250, 204, 21, 0.82)',
+        isNegative: false,
+      };
+    case 'credit_crunch':
+      if (outcome.isPositiveOutcome) {
+        return {
+          categoryLabel: 'Kredibilite Primi',
+          cardBgClass: 'from-[#38BDF8] via-[#0284C7] to-[#1E3A8A]',
+          borderClass: 'border-[#FEF08A]',
+          pillBgClass: 'bg-[#0F172A]/85 border-[#7DD3FC]/60',
+          amountTextClass: 'text-[#FEF08A]',
+          glowColor: 'rgba(56, 189, 248, 0.82)',
+          isNegative: false,
+        };
+      }
+      return {
+        categoryLabel: 'Kredi Sıkılaşması',
+        cardBgClass: 'from-[#EF4444] via-[#B91C1C] to-[#450A0A]',
+        borderClass: 'border-[#FECACA]',
+        pillBgClass: 'bg-[#2A0505]/90 border-[#FCA5A5]/60',
+        amountTextClass: 'text-[#FDE047]',
+        glowColor: 'rgba(239, 68, 68, 0.82)',
+        isNegative: true,
+      };
+    case 'liquidity_freeze':
+      return {
+        categoryLabel: 'Enflasyon Şoku',
+        cardBgClass: 'from-[#F59E0B] via-[#DC2626] to-[#7F1D1D]',
+        borderClass: 'border-[#FED7AA]',
+        pillBgClass: 'bg-[#450A0A]/85 border-[#FDBA74]/60',
+        amountTextClass: 'text-[#FDE047]',
+        glowColor: 'rgba(245, 158, 11, 0.8)',
         isNegative: true,
       };
     case 'traffic_fine':
@@ -296,7 +368,7 @@ export function OutcomeArtwork({
           {/* Golden Currency Strap */}
           <rect x="46" y="21" width="18" height="42" fill="#FACC15" stroke="#92400E" strokeWidth="1.4" />
           <circle cx="55" cy="42" r="8.5" fill="#16A34A" stroke="#FEF08A" strokeWidth="1.5" />
-          <text x="55" y="46.5" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#FFFBEB">₺</text>
+          <text x="55" y="46.5" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#FFFBEB">G</text>
           <path d="M20 23 H88 L72 34 H20 Z" fill="#FFFFFF" fillOpacity="0.22" />
         </g>
         {/* Left 3D Coin Stack */}
@@ -808,6 +880,142 @@ export function OutcomeArtwork({
     );
   }
 
+  if (outcome.surpriseKind === 'economic_crisis') {
+    const crisisBgId = `crBg-${uid}`;
+    const crisisBoltId = `crBt-${uid}`;
+    return (
+      <svg viewBox="0 0 120 100" className={className} aria-hidden="true">
+        <defs>
+          <linearGradient id={crisisBgId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#1E293B" />
+            <stop offset="100%" stopColor="#0F172A" />
+          </linearGradient>
+          <linearGradient id={crisisBoltId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="100%" stopColor="#F59E0B" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="60" cy="89" rx="44" ry="6" fill="#020617" fillOpacity="0.45" />
+        {/* Extruded Dark Market Screen */}
+        <rect x="16" y="18" width="84" height="66" rx="8" fill="#450A0A" stroke="#7F1D1D" strokeWidth="2" />
+        <rect x="18" y="14" width="84" height="66" rx="8" fill={`url(#${crisisBgId})`} stroke="#FCA5A5" strokeWidth="2.4" />
+        {/* Subtle Grid Lines */}
+        <line x1="24" y1="32" x2="96" y2="32" stroke="#334155" strokeWidth="1.2" strokeDasharray="3 3" />
+        <line x1="24" y1="48" x2="96" y2="48" stroke="#334155" strokeWidth="1.2" strokeDasharray="3 3" />
+        <line x1="24" y1="64" x2="96" y2="64" stroke="#334155" strokeWidth="1.2" strokeDasharray="3 3" />
+        {/* Crashing Jagged Market Line */}
+        <path
+          d="M25 28 L42 36 L54 27 L68 51 L78 44 L91 68"
+          fill="none"
+          stroke="#EF4444"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polygon points="93,72 80,69 91,57" fill="#EF4444" />
+        {/* Shock Lightning Badge */}
+        <circle cx="88" cy="24" r="14" fill="#7F1D1D" />
+        <circle cx="88" cy="21" r="14" fill="#DC2626" stroke="#FEF08A" strokeWidth="2.4" />
+        <polygon
+          points="90,12 82,22 88,22 85,31 94,19 88,19"
+          fill={`url(#${crisisBoltId})`}
+          stroke="#78350F"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  if (outcome.surpriseKind === 'market_shift') {
+    const msBgId = `msBg-${uid}`;
+    const isUp = Boolean(outcome.isPositiveOutcome);
+    return (
+      <svg viewBox="0 0 120 100" className={className} aria-hidden="true">
+        <defs>
+          <linearGradient id={msBgId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={isUp ? '#064E3B' : '#1E293B'} />
+            <stop offset="100%" stopColor={isUp ? '#0F172A' : '#450A0A'} />
+          </linearGradient>
+        </defs>
+        <ellipse cx="60" cy="89" rx="44" ry="6" fill="#020617" fillOpacity="0.42" />
+        <rect x="16" y="18" width="88" height="66" rx="9" fill="#0F172A" stroke={isUp ? '#6EE7B7' : '#FCA5A5'} strokeWidth="2.2" />
+        <rect x="18" y="14" width="84" height="66" rx="8" fill={`url(#${msBgId})`} stroke={isUp ? '#A7F3D0' : '#FDBA74'} strokeWidth="2.4" />
+        <line x1="25" y1="34" x2="95" y2="34" stroke="#475569" strokeWidth="1.2" strokeDasharray="3 3" />
+        <line x1="25" y1="54" x2="95" y2="54" stroke="#475569" strokeWidth="1.2" strokeDasharray="3 3" />
+        {isUp ? (
+          <>
+            <path d="M26 65 L45 55 L58 60 L74 37 L91 27" fill="none" stroke="#34D399" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <polygon points="94,24 81,25 90,37" fill="#34D399" />
+          </>
+        ) : (
+          <>
+            <path d="M26 27 L44 37 L58 31 L74 56 L91 66" fill="none" stroke="#FB923C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <polygon points="94,69 81,68 90,56" fill="#FB923C" />
+          </>
+        )}
+        <circle cx="31" cy="24" r="9" fill={isUp ? '#10B981' : '#EF4444'} stroke="#FEF08A" strokeWidth="2" />
+        <text x="31" y="28" textAnchor="middle" fontSize="11" fontWeight="900" fill="#FFFFFF">%</text>
+      </svg>
+    );
+  }
+
+  if (outcome.surpriseKind === 'crisis_hedge') {
+    const chShdId = `chShd-${uid}`;
+    return (
+      <svg viewBox="0 0 120 100" className={className} aria-hidden="true">
+        <defs>
+          <linearGradient id={chShdId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="45%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#047857" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="60" cy="91" rx="32" ry="5.5" fill="#020617" fillOpacity="0.4" />
+        <path d="M60 16 L94 28 V54 C94 74 78 87 60 94 C42 87 26 74 26 54 V28 Z" fill="#064E3B" />
+        <path d="M60 12 L94 24 V50 C94 70 78 83 60 90 C42 83 26 70 26 50 V24 Z" fill={`url(#${chShdId})`} stroke="#FEF9C3" strokeWidth="2.8" strokeLinejoin="round" />
+        <circle cx="60" cy="51" r="16" fill="#FFFBEB" stroke="#92400E" strokeWidth="2.4" />
+        <text x="60" y="57" textAnchor="middle" fontSize="18" fontWeight="900" fill="#92400E">G</text>
+        <path d="M24 19 L27 25 L33 27 L27 29 L24 35 L21 29 L15 27 L21 25 Z" fill="#FFFBEB" />
+      </svg>
+    );
+  }
+
+  if (outcome.surpriseKind === 'credit_crunch') {
+    const isGood = Boolean(outcome.isPositiveOutcome);
+    return (
+      <svg viewBox="0 0 120 100" className={className} aria-hidden="true">
+        <ellipse cx="60" cy="89" rx="40" ry="6" fill="#020617" fillOpacity="0.4" />
+        <rect x="20" y="22" width="80" height="54" rx="9" fill="#0F172A" stroke={isGood ? '#7DD3FC' : '#FCA5A5'} strokeWidth="2.6" />
+        <rect x="20" y="34" width="80" height="11" fill={isGood ? '#0284C7' : '#DC2626'} />
+        <rect x="29" y="53" width="20" height="14" rx="3" fill="#FACC15" stroke="#92400E" strokeWidth="1.6" />
+        <circle cx="88" cy="24" r="14" fill={isGood ? '#10B981' : '#DC2626'} stroke="#FEF08A" strokeWidth="2.4" />
+        <text x="88" y="29" textAnchor="middle" fontSize="15" fontWeight="900" fill="#FFFFFF">
+          {isGood ? '✓' : '%'}
+        </text>
+      </svg>
+    );
+  }
+
+  if (outcome.surpriseKind === 'liquidity_freeze') {
+    return (
+      <svg viewBox="0 0 120 100" className={className} aria-hidden="true">
+        <ellipse cx="60" cy="89" rx="40" ry="6" fill="#020617" fillOpacity="0.4" />
+        <rect x="18" y="24" width="76" height="44" rx="7" fill="#15803D" stroke="#052E16" strokeWidth="2.4" />
+        <rect x="25" y="30" width="62" height="32" rx="4" fill="#86EFAC" fillOpacity="0.82" />
+        <text x="56" y="51" textAnchor="middle" fontSize="17" fontWeight="900" fill="#052E16">G</text>
+        {/* Flame / Inflation Erosion */}
+        <path
+          d="M84 18 C96 31 102 46 94 64 C90 73 78 78 70 72 C64 67 66 56 72 49 C74 55 79 57 82 52 C85 45 81 31 84 18 Z"
+          fill="#F97316"
+          stroke="#FEF08A"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
   if (outcome.surpriseKind === 'penalty') {
     const triId = `pen-${uid}`;
     return (
@@ -1064,7 +1272,7 @@ function getSpousePoseConfig(type: SpouseType, itemKind?: SpouseItemKind): Spous
     case 'vip_table':
       return {
         src: kumarbazPoseCasino,
-        poseLabel: 'VIP Poker Masası',
+        poseLabel: 'VIP Masa Keyfi',
         imgClass: 'object-[50%_42%] scale-114',
         ringClass: 'border-amber-400 ring-yellow-300/85',
       };
@@ -1078,7 +1286,7 @@ function getSpousePoseConfig(type: SpouseType, itemKind?: SpouseItemKind): Spous
     case 'horse_bet':
       return {
         src: kumarbazSpousePortrait,
-        poseLabel: 'Hipodrom Kuponu',
+        poseLabel: 'Yarış Oyunu Kuponu',
         imgClass: 'object-[50%_16%] scale-112',
         flipX: true,
         ringClass: 'border-emerald-500 ring-amber-400/85',
@@ -1100,7 +1308,7 @@ function getSpousePoseConfig(type: SpouseType, itemKind?: SpouseItemKind): Spous
     case 'vacation':
       return {
         src: kumarbazPoseCrypto,
-        poseLabel: 'Casino Tatili',
+        poseLabel: 'Lüks Tatil Kaçamağı',
         imgClass: 'object-[54%_18%] scale-110',
         flipX: true,
         ringClass: 'border-cyan-400 ring-amber-300/85',
@@ -1122,7 +1330,7 @@ function getSpousePoseConfig(type: SpouseType, itemKind?: SpouseItemKind): Spous
     default:
       return {
         src: kumarbazSpousePortrait,
-        poseLabel: 'VIP Kumarhane',
+        poseLabel: 'VIP Eğlence',
         imgClass: 'object-top scale-105',
         ringClass: 'border-rose-500 ring-amber-400/80',
       };
@@ -1227,7 +1435,7 @@ export function SpousePortraitArtwork({
         <g transform="translate(82 54) rotate(8)">
           <rect x="0" y="8" width="22" height="24" rx="3" fill="#FACC15" stroke="#92400E" strokeWidth="2" />
           <path d="M6 8 C6 1 16 1 16 8" fill="none" stroke="#831843" strokeWidth="2.2" />
-          <text x="11" y="24" textAnchor="middle" fontSize="11" fontWeight="900" fill="#831843">₺</text>
+          <text x="11" y="24" textAnchor="middle" fontSize="11" fontWeight="900" fill="#831843">G</text>
         </g>
         <path d="M20 26 L23 31 L28 33 L23 35 L20 40 L17 35 L12 33 L17 31 Z" fill="#FEF08A" />
       </svg>
@@ -1247,7 +1455,7 @@ export function SpousePortraitArtwork({
         <div className={`w-full h-full ${pose.flipX ? 'scale-x-[-1]' : ''}`}>
           <img
             src={pose.src}
-            alt={`Kumarbaz Koca · ${pose.poseLabel}`}
+            alt={`Vurdumduymaz Eş · ${pose.poseLabel}`}
             referrerPolicy="no-referrer"
             onError={() => setKumarbazImgError(true)}
             className={`w-full h-full object-cover ${pose.imgClass}`}
@@ -1549,11 +1757,14 @@ export function SpousePurchaseArtwork({
 }
 
 export function formatOutcomeAmountBadge(outcome: EnvelopeOutcome, isNegative: boolean): string {
+  if (outcome.badgeText) {
+    return outcome.badgeText;
+  }
   if (isNegative) {
-    return `-${formatTL(outcome.amount)}`;
+    return `-${formatGold(outcome.amount)}`;
   }
   if (outcome.amount > 0) {
-    return `+${formatTL(outcome.netCashAdded ?? outcome.amount)}`;
+    return `+${formatGold(outcome.netCashAdded ?? outcome.amount)}`;
   }
   return '+2 Gün';
 }

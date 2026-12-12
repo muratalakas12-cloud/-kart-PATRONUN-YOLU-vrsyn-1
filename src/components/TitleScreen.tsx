@@ -14,7 +14,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { getNetWorth, getTotalDebt } from '../engine/gameEngine';
 import { GameState, PlayerGender, WIN_NET_WORTH_TARGET } from '../types/game';
-import { formatTL } from '../utils/format';
+import { formatGold } from '../utils/format';
 import { inferGenderFromTurkishName } from '../utils/playerGender';
 
 import luxuryGardenStage from '../assets/images/luxury_garden_stage_1796889936626.jpg';
@@ -140,7 +140,7 @@ export function TitleScreen({
               <p className="text-[11px] sm:text-xs text-sky-100/95 mt-0.5 leading-snug">
                 Kartlardan birini seç, borçsuz{' '}
                 <span className="text-amber-300 font-bold font-mono-num">
-                  {formatTL(WIN_NET_WORTH_TARGET)}
+                  {formatGold(WIN_NET_WORTH_TARGET)}
                 </span>{' '}
                 servete ulaşıp <strong className="text-white">1+1 Ev</strong> kazan!
               </p>
@@ -221,11 +221,11 @@ export function TitleScreen({
                   <strong>30 dakikada +1</strong> otomatik dolum yapılır.
                 </li>
                 <li>
-                  · Her 10 kartta 1 gün geçer; günlük gider 5.000 TL&apos;den başlar ve piyasa
+                  · Her 10 kartta 1 gün geçer; günlük gider 5.000 Gold&apos;dan başlar ve piyasa
                   döngüleri (Canlı, Durgun, Denetim) kazançları etkiler.
                 </li>
                 <li>
-                  · Borçsuz 150.000 TL (10. gün+, Kredi 60+) ile başlayıp 1+1, 2+1 ve Boğaz
+                  · Borçsuz 150.000 Gold (10. gün+, Kredi 60+) ile başlayıp 1+1, 2+1 ve Boğaz
                   Manzaralı Villa kazanabilir; dilediğine taşınırken diğerlerini kirada tutabilir ya
                   da tümünü kiraya verip Holding hedefine ilerleyebilirsin.
                 </li>
@@ -288,7 +288,7 @@ export function TitleScreen({
                     <span className="text-[10px] font-semibold text-[#5C513D] truncate">
                       {playerGender === 'male'
                         ? 'Karttan: Kokoş Eş (Kadın)'
-                        : 'Karttan: Kumarbaz Eş (Erkek)'}
+                        : 'Karttan: Vurdumduymaz Eş (Erkek)'}
                     </span>
                   </div>
                 </div>
@@ -365,19 +365,19 @@ export function TitleScreen({
                   <div className="bg-emerald-50 border border-emerald-200 rounded-xl py-1 px-1">
                     <div className="text-[9px] text-emerald-800 font-bold">Nakit</div>
                     <div className="text-[11px] font-bold font-mono-num text-emerald-700">
-                      5.000 TL
+                      5.000 Gold
                     </div>
                   </div>
                   <div className="bg-sky-50 border border-sky-200 rounded-xl py-1 px-1">
                     <div className="text-[9px] text-sky-800 font-bold">Banka (%2)</div>
                     <div className="text-[11px] font-bold font-mono-num text-sky-700">
-                      2.000 TL
+                      2.000 Gold
                     </div>
                   </div>
                   <div className="bg-rose-50 border border-rose-200 rounded-xl py-1 px-1">
                     <div className="text-[9px] text-rose-800 font-bold">Borç</div>
                     <div className="text-[11px] font-bold font-mono-num text-rose-700">
-                      8.000 TL
+                      8.000 Gold
                     </div>
                   </div>
                 </div>
@@ -401,8 +401,8 @@ export function TitleScreen({
                         <span>{savedState.day}. Gün Kaydı</span>
                       </span>
                       <span className="font-mono-num font-bold text-emerald-700 whitespace-nowrap">
-                        Net {formatTL(getNetWorth(savedState))} · Borç{' '}
-                        {formatTL(getTotalDebt(savedState.debts))}
+                        Net {formatGold(getNetWorth(savedState))} · Borç{' '}
+                        {formatGold(getTotalDebt(savedState.debts))}
                       </span>
                     </div>
                   )

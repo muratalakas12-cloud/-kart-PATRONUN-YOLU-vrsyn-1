@@ -75,7 +75,7 @@ import {
   TurkeyLandmarkKind,
   TurkeyRouteBatchScope,
 } from '../engine/turkeyEngine';
-import { formatTL, roundCurrency } from '../utils/format';
+import { formatGold, roundCurrency } from '../utils/format';
 import { soundFX } from '../utils/sound';
 import {
   BlueBankIcon,
@@ -906,7 +906,7 @@ export function TurkeyMapScreen({
             <CashStackIcon className="w-5 h-5 shrink-0" />
             <div className="leading-tight">
               <div className="text-[11px] font-bold font-mono-num text-[#1E1B18] whitespace-nowrap">
-                {formatTL(state.cash)}
+                {formatGold(state.cash)}
               </div>
               <div className="text-[8.5px] font-bold text-[#6E624C]">Nakit</div>
             </div>
@@ -928,7 +928,7 @@ export function TurkeyMapScreen({
             <BlueBankIcon className="w-5 h-5 shrink-0" />
             <div className="leading-tight">
               <div className="text-[11px] font-bold font-mono-num text-[#1E1B18] whitespace-nowrap">
-                {formatTL(state.bankBalance, true)}
+                {formatGold(state.bankBalance, true)}
               </div>
               <div className="text-[8.5px] font-bold font-mono-num text-emerald-700 whitespace-nowrap">
                 {realtimeBankPerSec >= 0.01
@@ -967,7 +967,7 @@ export function TurkeyMapScreen({
                   totalDebt > 0 ? 'text-rose-600' : 'text-emerald-700'
                 }`}
               >
-                {formatTL(totalDebt)}
+                {formatGold(totalDebt)}
               </div>
               <div className="text-[8.5px] font-bold text-[#6E624C]">Borç</div>
             </div>
@@ -1178,7 +1178,7 @@ export function TurkeyMapScreen({
               </div>
               <div className="font-mono-num text-[10px] mt-0.5 text-amber-200">
                 {ownedCities[hoveredCityMeta.id]
-                  ? `Sana Ait · Sv.${ownedCities[hoveredCityMeta.id].level} · +${formatTL(
+                  ? `Sana Ait · Sv.${ownedCities[hoveredCityMeta.id].level} · +${formatGold(
                       turkey
                         ? getCityHourlyIncome(
                             turkey,
@@ -1187,7 +1187,7 @@ export function TurkeyMapScreen({
                           )
                         : 0
                     )}/sa`
-                  : `${formatTL(hoveredCityMeta.purchasePrice)} · ${
+                  : `${formatGold(hoveredCityMeta.purchasePrice)} · ${
                       liquidBalance >= hoveredCityMeta.purchasePrice
                         ? 'Satın Alınabilir (Tıkla)'
                         : 'Bakiye Yetersiz'
@@ -1590,7 +1590,7 @@ export function TurkeyMapScreen({
                   ? bot.enabled
                     ? 'Aktif · %50 Toplanan Gelir'
                     : 'Duraklatıldı'
-                  : `İşe Al · ${formatTL(TURKEY_BOT_HIRE_COST)}`}
+                  : `İşe Al · ${formatGold(TURKEY_BOT_HIRE_COST)}`}
               </div>
               <div
                 className={`text-[8.5px] font-mono-num truncate mt-0.5 ${
@@ -1598,7 +1598,7 @@ export function TurkeyMapScreen({
                 }`}
               >
                 {bot?.hired
-                  ? `Kaya Havuzu: ${formatTL(botBudgetSnapshot.kayaBudgetReserve)}`
+                  ? `Kaya Havuzu: ${formatGold(botBudgetSnapshot.kayaBudgetReserve)}`
                   : 'Kalıcı Otomatik Gelişim'}
               </div>
             </div>
@@ -1632,7 +1632,7 @@ export function TurkeyMapScreen({
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#4A4132] font-semibold">Saatlik / Günlük Gelir</span>
               <span className="font-mono-num font-bold text-emerald-700">
-                +{formatTL(portfolio.totalHourlyIncome)}/sa
+                +{formatGold(portfolio.totalHourlyIncome)}/sa
               </span>
             </div>
 
@@ -1649,7 +1649,7 @@ export function TurkeyMapScreen({
                   <Sparkles className="w-3 h-3 text-amber-200" />
                   <span>Tüm Geliri Topla</span>
                 </span>
-                <span className="font-mono-num">+{formatTL(portfolio.totalUncollectedIncome)}</span>
+                <span className="font-mono-num">+{formatGold(portfolio.totalUncollectedIncome)}</span>
               </button>
             )}
           </div>
@@ -1770,14 +1770,14 @@ export function TurkeyMapScreen({
                     <div className="mt-0.5 flex items-center justify-center gap-1.5">
                       <CashStackIcon className="w-4 h-4 shrink-0" />
                       <span className="font-mono-num text-sm sm:text-base font-extrabold text-rose-600">
-                        {formatTL(selectedCityMeta.purchasePrice)}
+                        {formatGold(selectedCityMeta.purchasePrice)}
                       </span>
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#FAF4E4] border border-[#E5DAC1] px-2.5 py-1.5 sm:px-3 sm:py-2 text-center">
                     <div className="text-[10.5px] font-bold text-[#4A4132]">Kullanılabilir Bakiye</div>
                     <div className="mt-0.5 font-mono-num text-sm sm:text-base font-extrabold text-emerald-700">
-                      {formatTL(liquidBalance)}
+                      {formatGold(liquidBalance)}
                     </div>
                   </div>
                 </div>
@@ -1817,7 +1817,7 @@ export function TurkeyMapScreen({
                   className="w-full min-h-[42px] sm:min-h-[44px] rounded-2xl bg-gradient-to-b from-[#5AD026] to-[#2E8B10] border-2 border-[#C7F9AA] shadow-[0_4px_0_#1D5E07] text-white font-bold font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:brightness-105 active:translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <ShoppingCart className="w-5 h-5 shrink-0" />
-                  <span>Şehri Satın Al ({formatTL(selectedCityMeta.purchasePrice)})</span>
+                  <span>Şehri Satın Al ({formatGold(selectedCityMeta.purchasePrice)})</span>
                 </button>
               </div>
             ) : (
@@ -1894,7 +1894,7 @@ export function TurkeyMapScreen({
                               ? 'Maksimum Kuruldu'
                               : levelLocked
                               ? `Sv.${item.minCityLevel} Kilitli`
-                              : `Kur · ${formatTL(cost)}`}
+                              : `Kur · ${formatGold(cost)}`}
                           </div>
                         </button>
                       );
@@ -1926,13 +1926,13 @@ export function TurkeyMapScreen({
                         <div className="flex items-center justify-between font-bold text-[#4A4132]">
                           <span>Saatlik:</span>
                           <span className="font-mono-num text-emerald-700">
-                            +{formatTL(selectedHourlyIncome)}
+                            +{formatGold(selectedHourlyIncome)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between font-semibold text-[#5C513D]">
                           <span>Günlük:</span>
                           <span className="font-mono-num text-emerald-700">
-                            +{formatTL(selectedHourlyIncome * 24)}
+                            +{formatGold(selectedHourlyIncome * 24)}
                           </span>
                         </div>
                       </div>
@@ -1999,7 +1999,7 @@ export function TurkeyMapScreen({
                           <span>Geliri Topla</span>
                         </span>
                         <span className="font-mono-num">
-                          +{formatTL(selectedOwned.uncollectedIncome)}
+                          +{formatGold(selectedOwned.uncollectedIncome)}
                         </span>
                       </button>
                     )}
@@ -2155,7 +2155,7 @@ export function TurkeyMapScreen({
                             >
                               {isMaxUrban
                                 ? 'Şehir İçi Ulaşım Tamamlandı'
-                                : `Hat Kur · ${formatTL(urbanCost)}`}
+                                : `Hat Kur · ${formatGold(urbanCost)}`}
                             </button>
                           </div>
                         );
@@ -2286,7 +2286,7 @@ export function TurkeyMapScreen({
                                             : 'bg-slate-200 text-slate-600'
                                         }`}
                                       >
-                                        {formatTL(totalCost)}
+                                        {formatGold(totalCost)}
                                       </span>
                                     )}
                                   </button>
@@ -2331,7 +2331,7 @@ export function TurkeyMapScreen({
                 </h3>
                 <p className="text-[10px] sm:text-[11px] text-amber-200 truncate">
                   Sahip olunan: {portfolio.ownedCount}/81 · Yol Ağı: {portfolio.roadsCount} · Toplam
-                  Saatlik: +{formatTL(portfolio.totalHourlyIncome)}
+                  Saatlik: +{formatGold(portfolio.totalHourlyIncome)}
                   {!botUnlocked &&
                     ` · ${TURKEY_BOT_UNLOCK_CITY_COUNT} Şehirde Asistan Kaya Açılır`}
                 </p>
@@ -2346,7 +2346,7 @@ export function TurkeyMapScreen({
                     }}
                     className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] sm:text-xs font-bold cursor-pointer"
                   >
-                    Hepsini Topla (+{formatTL(portfolio.totalUncollectedIncome)})
+                    Hepsini Topla (+{formatGold(portfolio.totalUncollectedIncome)})
                   </button>
                 )}
                 <button
@@ -2435,7 +2435,7 @@ export function TurkeyMapScreen({
                               : 'bg-slate-200 text-slate-600'
                           }`}
                         >
-                          {formatTL(city.purchasePrice)}
+                          {formatGold(city.purchasePrice)}
                         </span>
                       )}
                     </div>
@@ -2448,7 +2448,7 @@ export function TurkeyMapScreen({
                       </span>
                       {owned ? (
                         <span className="font-mono-num font-bold text-emerald-700 shrink-0">
-                          {invCount} Yatırım · +{formatTL(hourly)}/sa
+                          {invCount} Yatırım · +{formatGold(hourly)}/sa
                         </span>
                       ) : (
                         <span className="shrink-0">{affordable ? 'Satın Alınabilir' : 'Kilitli'}</span>
@@ -2649,7 +2649,7 @@ export function TurkeyMapScreen({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[#5C513D]">Kurulum &amp; Sözleşme Bedeli</span>
                   <span className="font-mono-num font-bold text-rose-600 text-right">
-                    {formatTL(TURKEY_BOT_HIRE_COST)} (Tek Seferlik)
+                    {formatGold(TURKEY_BOT_HIRE_COST)} (Tek Seferlik)
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -2699,8 +2699,8 @@ export function TurkeyMapScreen({
                   className="flex-[1.35] py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#5AD026] to-[#2E8B10] border border-[#C7F9AA] text-white font-bold text-xs shadow cursor-pointer hover:brightness-105 disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   {liquidBalance >= TURKEY_BOT_HIRE_COST
-                    ? `İşe Al (${formatTL(TURKEY_BOT_HIRE_COST)})`
-                    : `Bakiye Yetersiz (${formatTL(TURKEY_BOT_HIRE_COST)})`}
+                    ? `İşe Al (${formatGold(TURKEY_BOT_HIRE_COST)})`
+                    : `Bakiye Yetersiz (${formatGold(TURKEY_BOT_HIRE_COST)})`}
                 </button>
               </div>
             </div>
@@ -2804,7 +2804,7 @@ export function TurkeyMapScreen({
                       <span>Kaya Bütçe Havuzu (%50 Pay)</span>
                     </span>
                     <span className="font-mono-num text-[10.5px] font-bold text-emerald-700">
-                      Havuz: {formatTL(botBudgetSnapshot.kayaBudgetReserve)}
+                      Havuz: {formatGold(botBudgetSnapshot.kayaBudgetReserve)}
                     </span>
                   </div>
 
@@ -2812,13 +2812,13 @@ export function TurkeyMapScreen({
                     <div className="rounded-xl bg-[#FAF4E4] border border-[#EAE0CA] px-2.5 py-1.5">
                       <div className="text-[9.5px] text-[#6E624C] font-semibold">Bugün Kaya&apos;ya Giden</div>
                       <div className="font-mono-num font-bold text-[#1E1B18]">
-                        {formatTL(botBudgetSnapshot.dailyBudgetCap)}
+                        {formatGold(botBudgetSnapshot.dailyBudgetCap)}
                       </div>
                     </div>
                     <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-2.5 py-1.5">
                       <div className="text-[9.5px] text-emerald-800 font-semibold">Biriken TR (%50 Payın)</div>
                       <div className="font-mono-num font-bold text-emerald-700">
-                        {formatTL(botBudgetSnapshot.protectedReserve)}
+                        {formatGold(botBudgetSnapshot.protectedReserve)}
                       </div>
                     </div>
                   </div>
@@ -2826,7 +2826,7 @@ export function TurkeyMapScreen({
                   <div className="flex items-center justify-between text-[10.5px] pt-0.5 text-[#5C513D]">
                     <span>Bugün: {botBudgetSnapshot.upgradesUsedToday} Otomatik Yatırım</span>
                     <span className="font-mono-num font-bold text-[#1E1B18]">
-                      Harcanan: {formatTL(botBudgetSnapshot.budgetSpentToday)}
+                      Harcanan: {formatGold(botBudgetSnapshot.budgetSpentToday)}
                     </span>
                   </div>
                 </div>
@@ -2865,19 +2865,19 @@ export function TurkeyMapScreen({
                   <div className="flex items-center justify-between">
                     <span className="text-[#5C513D]">Günlük Maaş / Komisyon</span>
                     <span className="font-mono-num font-bold text-emerald-700">
-                      0 TL · %0
+                      0 Gold · %0
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[#5C513D]">Mevcut Kaya Bütçesi</span>
                     <span className="font-mono-num font-bold text-[#0F2442]">
-                      {formatTL(botBudgetSnapshot.kayaBudgetReserve)}
+                      {formatGold(botBudgetSnapshot.kayaBudgetReserve)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between pt-1 border-t border-[#E5DAC1]">
                     <span className="text-[#5C513D]">Toplam Yükseltme / Harcanan</span>
                     <span className="font-mono-num font-bold text-[#1E1B18]">
-                      {bot?.totalUpgradesBuilt ?? 0} · {formatTL(bot?.totalInvestmentSpent ?? 0)}
+                      {bot?.totalUpgradesBuilt ?? 0} · {formatGold(bot?.totalInvestmentSpent ?? 0)}
                     </span>
                   </div>
                 </div>
@@ -2891,7 +2891,7 @@ export function TurkeyMapScreen({
                     className="w-full min-h-[42px] rounded-2xl bg-gradient-to-b from-[#5AD026] to-[#2E8B10] border-2 border-[#C7F9AA] shadow-[0_3px_0_#1D5E07] text-white font-bold font-display text-sm flex items-center justify-center gap-2 cursor-pointer hover:brightness-105 disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     <HardHat className="w-4 h-4 shrink-0" />
-                    <span>Kaya&apos;yı İşe Al ({formatTL(TURKEY_BOT_HIRE_COST)})</span>
+                    <span>Kaya&apos;yı İşe Al ({formatGold(TURKEY_BOT_HIRE_COST)})</span>
                   </button>
                 )}
 
@@ -2923,7 +2923,7 @@ export function TurkeyMapScreen({
                             </div>
                           </div>
                           <span className="font-mono-num font-bold text-rose-600 shrink-0">
-                            -{formatTL(act.totalCost)}
+                            -{formatGold(act.totalCost)}
                           </span>
                         </div>
                       ))}

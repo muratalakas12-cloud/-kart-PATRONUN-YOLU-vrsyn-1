@@ -49,7 +49,7 @@ import {
   getAuctionCommissionRate,
   getStorageTierPresets,
 } from '../engine/storageAuctionEngine';
-import { formatTL } from '../utils/format';
+import { formatGold } from '../utils/format';
 import { soundFX } from '../utils/sound';
 import {
   BlueBankIcon,
@@ -345,9 +345,9 @@ export function StorageAuctionScreen({
       setResolution(res);
       setWinnerLabel(
         didWin
-          ? `${state.playerName || 'Sen'} (${formatTL(finalBid)})`
+          ? `${state.playerName || 'Sen'} (${formatGold(finalBid)})`
           : finalHolder
-          ? `${getBidderDisplayName(finalHolder, round)} (${formatTL(finalBid)})`
+          ? `${getBidderDisplayName(finalHolder, round)} (${formatGold(finalBid)})`
           : 'Kimse Almadı'
       );
       setArenaStage('RESULT');
@@ -382,7 +382,7 @@ export function StorageAuctionScreen({
     setAppraiserUnlocked(false);
     setResolution(null);
     setWinnerLabel('');
-    setBidFeed([`Mezat açıldı! Açılış: ${formatTL(round.openingBid)}`]);
+    setBidFeed([`Mezat açıldı! Açılış: ${formatGold(round.openingBid)}`]);
     setArenaStage('BIDDING');
   };
 
@@ -410,7 +410,7 @@ export function StorageAuctionScreen({
     setHighestBidder('player');
     setTimeLeftSec(BID_RESET_SECONDS);
     setBidFeed((prev) =>
-      [`Sen: ${formatTL(targetBid)}${multiplier === 2 ? ' (Bastırdın!)' : ''}`, ...prev].slice(0, 4)
+      [`Sen: ${formatGold(targetBid)}${multiplier === 2 ? ' (Bastırdın!)' : ''}`, ...prev].slice(0, 4)
     );
   };
 
@@ -421,7 +421,7 @@ export function StorageAuctionScreen({
     onPayAppraiser(activeRound.appraiserFee);
     setAppraiserUnlocked(true);
     setBidFeed((prev) =>
-      [`Eksper açıldı (-${formatTL(activeRound.appraiserFee)})`, ...prev].slice(0, 4)
+      [`Eksper açıldı (-${formatGold(activeRound.appraiserFee)})`, ...prev].slice(0, 4)
     );
   };
 
@@ -506,7 +506,7 @@ export function StorageAuctionScreen({
         setHighestBidder(chosen.id);
         setRivalLastBids((prev) => ({ ...prev, [chosen.id]: bidToPlace }));
         setTimeLeftSec(BID_RESET_SECONDS);
-        setBidFeed((prev) => [`${chosen.name}: ${formatTL(bidToPlace)}`, ...prev].slice(0, 4));
+        setBidFeed((prev) => [`${chosen.name}: ${formatGold(bidToPlace)}`, ...prev].slice(0, 4));
         return;
       }
 
@@ -517,7 +517,7 @@ export function StorageAuctionScreen({
       setHighestBidder(chosen.id);
       setRivalLastBids((prev) => ({ ...prev, [chosen.id]: bidToPlace }));
       setTimeLeftSec(BID_RESET_SECONDS);
-      setBidFeed((prev) => [`${chosen.name}: ${formatTL(bidToPlace)}`, ...prev].slice(0, 4));
+      setBidFeed((prev) => [`${chosen.name}: ${formatGold(bidToPlace)}`, ...prev].slice(0, 4));
     }, delayMs);
 
     return () => window.clearTimeout(timeout);
@@ -539,7 +539,7 @@ export function StorageAuctionScreen({
 
   const bannerSubtitle =
     arenaStage === 'LOBBY'
-      ? `${selectedPreset.title} · Açılış ${formatTL(selectedPreset.openingBid)} · Bir sandık seç ve mezata başla`
+      ? `${selectedPreset.title} · Açılış ${formatGold(selectedPreset.openingBid)} · Bir sandık seç ve mezata başla`
       : arenaStage === 'BIDDING'
       ? `Canlı Mezat · Teklif geldikçe sayaç ${BID_RESET_SECONDS} sn yenilenir`
       : `Kazanan: ${winnerLabel}`;
@@ -592,7 +592,7 @@ export function StorageAuctionScreen({
             <CashStackIcon className="w-5 h-5 shrink-0" />
             <div className="leading-tight">
               <div className="text-[11px] font-bold font-mono-num text-[#1E1B18] whitespace-nowrap">
-                {formatTL(state.cash)}
+                {formatGold(state.cash)}
               </div>
               <div className="text-[8.5px] font-bold text-[#6E624C]">Nakit</div>
             </div>
@@ -602,7 +602,7 @@ export function StorageAuctionScreen({
             <BlueBankIcon className="w-5 h-5 shrink-0" />
             <div className="leading-tight">
               <div className="text-[11px] font-bold font-mono-num text-[#1E1B18] whitespace-nowrap">
-                {formatTL(state.bankBalance, true)}
+                {formatGold(state.bankBalance, true)}
               </div>
               <div className="text-[8.5px] font-bold text-emerald-700 whitespace-nowrap">
                 Banka
@@ -618,7 +618,7 @@ export function StorageAuctionScreen({
                   totalDebt > 0 ? 'text-rose-600' : 'text-emerald-700'
                 }`}
               >
-                {formatTL(totalDebt)}
+                {formatGold(totalDebt)}
               </div>
               <div className="text-[8.5px] font-bold text-[#6E624C]">Borç</div>
             </div>
@@ -711,7 +711,7 @@ export function StorageAuctionScreen({
           >
             {arenaStage === 'BIDDING' && activeRound && !appraiserUnlocked && (
               <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 border border-[#3B1E08] text-[#3B1E08] text-[9px] font-mono-num font-bold leading-none shadow">
-                {formatTL(activeRound.appraiserFee)}
+                {formatGold(activeRound.appraiserFee)}
               </span>
             )}
             <Search className="w-7 h-7 text-amber-300 shrink-0" />
@@ -826,7 +826,7 @@ export function StorageAuctionScreen({
                             : 'bg-[#FFFDF7]/95 border-amber-400 text-[#3B1E08]'
                         }`}
                       >
-                        {preset.title} · {formatTL(preset.openingBid)}
+                        {preset.title} · {formatGold(preset.openingBid)}
                       </div>
 
                       <div className="w-[144px]">
@@ -865,7 +865,7 @@ export function StorageAuctionScreen({
                         : `${getBidderDisplayName(highestBidder, activeRound)} Önde`}
                     </div>
                     <div className="font-mono-num text-base font-bold text-amber-300">
-                      {formatTL(currentBid > 0 ? currentBid : activeRound.openingBid)}
+                      {formatGold(currentBid > 0 ? currentBid : activeRound.openingBid)}
                     </div>
                   </div>
                   <div
@@ -907,7 +907,7 @@ export function StorageAuctionScreen({
                               {appraiserUnlocked ? `${meta.categoryLabel}?` : `Eşya #${idx + 1}`}
                             </div>
                             <div className="font-mono-num text-[11px] font-bold text-amber-300">
-                              ? TL
+                              ? Gold
                             </div>
                           </div>
                         </div>
@@ -954,7 +954,7 @@ export function StorageAuctionScreen({
                               {appraiserUnlocked ? `${meta.categoryLabel}?` : `Eşya #${idx + 3}`}
                             </div>
                             <div className="font-mono-num text-[11px] font-bold text-amber-300">
-                              ? TL
+                              ? Gold
                             </div>
                           </div>
                         </div>
@@ -1013,7 +1013,7 @@ export function StorageAuctionScreen({
                             {item.name}
                           </div>
                           <div className={`font-mono-num font-bold text-xs ${meta.priceColor}`}>
-                            {formatTL(item.estimatedValue)}
+                            {formatGold(item.estimatedValue)}
                           </div>
                         </div>
                       </div>
@@ -1043,8 +1043,8 @@ export function StorageAuctionScreen({
                   {auctionsRemaining <= 0
                     ? 'Günlük İhale Limiti Doldu'
                     : state.cash < selectedPreset.openingBid
-                    ? `Nakit Yetersiz (${formatTL(selectedPreset.openingBid)})`
-                    : `${selectedPreset.title} İhalesine Başla (${formatTL(selectedPreset.openingBid)})`}
+                    ? `Nakit Yetersiz (${formatGold(selectedPreset.openingBid)})`
+                    : `${selectedPreset.title} İhalesine Başla (${formatGold(selectedPreset.openingBid)})`}
                 </span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
@@ -1065,8 +1065,8 @@ export function StorageAuctionScreen({
                     {highestBidder === 'player'
                       ? 'Teklif Sende!'
                       : highestBidder === null
-                      ? `Açılış (${formatTL(nextBidRequired)})`
-                      : `Teklif Ver (${formatTL(nextBidRequired)})`}
+                      ? `Açılış (${formatGold(nextBidRequired)})`
+                      : `Teklif Ver (${formatGold(nextBidRequired)})`}
                   </span>
                 </button>
 
@@ -1077,7 +1077,7 @@ export function StorageAuctionScreen({
                   className="hud-blue-rail-btn h-10 px-4 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold text-white cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
                 >
                   <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                  <span>Bastır ({formatTL(doubleBidRequired)})</span>
+                  <span>Bastır ({formatGold(doubleBidRequired)})</span>
                 </button>
 
                 <button
@@ -1174,19 +1174,19 @@ export function StorageAuctionScreen({
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#4A4132]">Açılış Teklifi</span>
                   <span className="font-mono-num font-bold text-[#B45309]">
-                    {formatTL(selectedPreset.openingBid)}
+                    {formatGold(selectedPreset.openingBid)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#4A4132]">Artış Adımı</span>
                   <span className="font-mono-num font-bold text-[#1E1B18]">
-                    +{formatTL(selectedPreset.bidStep)}
+                    +{formatGold(selectedPreset.bidStep)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#4A4132]">Tahmini Değer</span>
                   <span className="font-mono-num font-bold text-emerald-700">
-                    {formatTL(selectedPreset.estimatedMin)} – {formatTL(selectedPreset.estimatedMax)}
+                    {formatGold(selectedPreset.estimatedMin)} – {formatGold(selectedPreset.estimatedMax)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -1219,13 +1219,13 @@ export function StorageAuctionScreen({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[#4A4132]">Güncel Teklif</span>
                 <span className="font-mono-num font-bold text-[#B45309]">
-                  {formatTL(currentBid > 0 ? currentBid : activeRound.openingBid)}
+                  {formatGold(currentBid > 0 ? currentBid : activeRound.openingBid)}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[#4A4132]">Artış · Komisyon</span>
                 <span className="font-mono-num font-bold text-[#1E1B18]">
-                  +{formatTL(activeRound.bidStep)} · %{commissionPct}
+                  +{formatGold(activeRound.bidStep)} · %{commissionPct}
                 </span>
               </div>
 
@@ -1268,7 +1268,7 @@ export function StorageAuctionScreen({
                   className="hud-gold-cta w-full h-8 rounded-xl text-[10.5px] font-bold text-[#3B1E08] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <Search className="w-3.5 h-3.5 shrink-0" />
-                  <span>Eksper Çağır ({formatTL(activeRound.appraiserFee)})</span>
+                  <span>Eksper Çağır ({formatGold(activeRound.appraiserFee)})</span>
                 </button>
               )}
             </div>
@@ -1282,13 +1282,13 @@ export function StorageAuctionScreen({
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#4A4132]">Ödenen Teklif</span>
                     <span className="font-mono-num font-bold text-rose-600">
-                      -{formatTL(resolution.winningBid)}
+                      -{formatGold(resolution.winningBid)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#4A4132]">Eşya Satışı</span>
                     <span className="font-mono-num font-bold text-emerald-700">
-                      +{formatTL(resolution.grossValue)}
+                      +{formatGold(resolution.grossValue)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1296,14 +1296,14 @@ export function StorageAuctionScreen({
                       Komisyon (%{commissionPct})
                     </span>
                     <span className="font-mono-num font-bold text-[#B45309]">
-                      -{formatTL(resolution.commissionFee)}
+                      -{formatGold(resolution.commissionFee)}
                     </span>
                   </div>
                   {resolution.seizedAmount > 0 && (
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-rose-700">İcra (%40)</span>
                       <span className="font-mono-num font-bold text-rose-600">
-                        -{formatTL(resolution.seizedAmount)}
+                        -{formatGold(resolution.seizedAmount)}
                       </span>
                     </div>
                   )}
@@ -1315,8 +1315,8 @@ export function StorageAuctionScreen({
                       }`}
                     >
                       {resolution.netProfit >= 0
-                        ? `+${formatTL(resolution.netProfit)}`
-                        : formatTL(resolution.netProfit)}
+                        ? `+${formatGold(resolution.netProfit)}`
+                        : formatGold(resolution.netProfit)}
                     </span>
                   </div>
                 </>
@@ -1324,18 +1324,18 @@ export function StorageAuctionScreen({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#4A4132]">Ödenen</span>
-                    <span className="font-mono-num font-bold text-[#1E1B18]">0 TL</span>
+                    <span className="font-mono-num font-bold text-[#1E1B18]">0 Gold</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#4A4132]">Rakibin Teklifi</span>
                     <span className="font-mono-num font-bold text-[#B45309]">
-                      {formatTL(resolution.winningBid)}
+                      {formatGold(resolution.winningBid)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#4A4132]">Sandık Değeri</span>
                     <span className="font-mono-num font-bold text-emerald-700">
-                      {formatTL(resolution.grossValue)}
+                      {formatGold(resolution.grossValue)}
                     </span>
                   </div>
                   <p className="text-[10px] text-[#5C513D] leading-snug pt-1 border-t border-[#E5DAC1]">
@@ -1406,11 +1406,11 @@ export function StorageAuctionScreen({
                     {arenaStage === 'LOBBY'
                       ? rivalMeta.role
                       : isLeader
-                      ? `Önde · ${formatTL(currentBid)}`
+                      ? `Önde · ${formatGold(currentBid)}`
                       : isFolded
                       ? 'Çekildi'
                       : lastBid
-                      ? formatTL(lastBid)
+                      ? formatGold(lastBid)
                       : 'Hazır'}
                   </div>
                 </div>
@@ -1449,7 +1449,7 @@ export function StorageAuctionScreen({
                 {arenaStage === 'LOBBY'
                   ? 'Teklife Hazır'
                   : highestBidder === 'player'
-                  ? `Önde · ${formatTL(currentBid)}`
+                  ? `Önde · ${formatGold(currentBid)}`
                   : 'Sıranı Bekle'}
               </div>
             </div>

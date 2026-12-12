@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { AlertCircle, CreditCard, Landmark, Wallet } from 'lucide-react';
 import { SpouseExpenseEvent } from '../types/game';
-import { formatTL } from '../utils/format';
+import { formatGold } from '../utils/format';
 import { SpousePortraitArtwork, SpousePurchaseArtwork } from './OutcomeArtwork';
 
 interface SpouseEventModalProps {
@@ -24,7 +24,7 @@ export function SpouseEventModal({ event, onDismiss }: SpouseEventModalProps) {
       ? 'Lüks Tatil'
       : isKokos
       ? 'Lüks Harcama'
-      : 'Kumar / Masraf';
+      : 'Oyun / Masraf';
 
   return (
     <div
@@ -58,7 +58,7 @@ export function SpouseEventModal({ event, onDismiss }: SpouseEventModalProps) {
             </h3>
           </div>
           <span className="relative z-10 px-2 py-0.5 rounded-lg bg-black/25 border border-amber-300/60 font-mono-num font-bold text-xs sm:text-sm text-[#FEF08A] shrink-0 shadow-[0_2px_0_rgba(0,0,0,0.3)]">
-            -{formatTL(event.amount)}
+            -{formatGold(event.amount)}
           </span>
         </div>
 
@@ -116,7 +116,7 @@ export function SpouseEventModal({ event, onDismiss }: SpouseEventModalProps) {
             <div className="text-right shrink-0">
               <div className="text-[10px] font-bold text-[#6E624C]">Tutar</div>
               <div className="text-base sm:text-lg font-bold font-mono-num text-rose-600 whitespace-nowrap">
-                -{formatTL(event.amount)}
+                -{formatGold(event.amount)}
               </div>
             </div>
           </div>
@@ -130,19 +130,19 @@ export function SpouseEventModal({ event, onDismiss }: SpouseEventModalProps) {
               {event.paidFromCash > 0 && (
                 <span className="inline-flex items-center gap-1 text-emerald-700">
                   <Wallet className="w-3.5 h-3.5" />
-                  Nakit -{formatTL(event.paidFromCash)}
+                  Nakit -{formatGold(event.paidFromCash)}
                 </span>
               )}
               {event.paidFromBank > 0 && (
                 <span className="inline-flex items-center gap-1 text-sky-700">
                   <Landmark className="w-3.5 h-3.5" />
-                  Banka -{formatTL(event.paidFromBank)}
+                  Banka -{formatGold(event.paidFromBank)}
                 </span>
               )}
               {event.addedAsDebt > 0 && (
                 <span className="inline-flex items-center gap-1 text-rose-600">
                   <CreditCard className="w-3.5 h-3.5" />
-                  Borç +{formatTL(event.addedAsDebt)}
+                  Borç +{formatGold(event.addedAsDebt)}
                 </span>
               )}
             </div>

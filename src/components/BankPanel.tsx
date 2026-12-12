@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, TrendingUp } from 'lucide-react';
 import { GameState } from '../types/game';
 import { getRealtimeBankInterestPerSecond } from '../engine/gameEngine';
-import { formatPercent, formatTL, roundCurrency } from '../utils/format';
+import { formatPercent, formatGold, roundCurrency } from '../utils/format';
 import { BlueBankIcon } from './GameIcons';
 
 interface BankPanelProps {
@@ -24,10 +24,10 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
   );
   const perSecondLabel =
     perSecondInterest >= 0.01
-      ? `+${formatTL(perSecondInterest, true)}`
+      ? `+${formatGold(perSecondInterest, true)}`
       : perSecondInterest > 0
-      ? `+${perSecondInterest.toFixed(3).replace('.', ',')} TL`
-      : '0,00 TL';
+      ? `+${perSecondInterest.toFixed(3).replace('.', ',')} Gold`
+      : '0,00 Gold';
 
   const parsedDeposit = Number(depositInput.replace(',', '.'));
   const canDeposit =
@@ -44,7 +44,7 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
     e.preventDefault();
     if (!canDeposit) return;
     onDeposit(parsedDeposit);
-    setFeedback(`${formatTL(parsedDeposit, true)} kasaya yatırıldı.`);
+    setFeedback(`${formatGold(parsedDeposit, true)} kasaya yatırıldı.`);
     setDepositInput('');
   };
 
@@ -52,7 +52,7 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
     e.preventDefault();
     if (!canWithdraw) return;
     onWithdraw(parsedWithdraw);
-    setFeedback(`${formatTL(parsedWithdraw, true)} nakit olarak çekildi.`);
+    setFeedback(`${formatGold(parsedWithdraw, true)} nakit olarak çekildi.`);
     setWithdrawInput('');
   };
 
@@ -76,13 +76,13 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
           <div className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl bg-gradient-to-b from-emerald-50 to-emerald-100/80 border border-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_1.5px_0_#6ee7b7] flex items-center gap-1">
             <span className="text-emerald-800 font-semibold">Nakit:</span>
             <span className="font-bold font-mono-num text-emerald-700">
-              {formatTL(state.cash, true)}
+              {formatGold(state.cash, true)}
             </span>
           </div>
           <div className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl bg-gradient-to-b from-sky-50 to-sky-100/80 border border-sky-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_1.5px_0_#7dd3fc] flex items-center gap-1">
             <span className="text-sky-800 font-semibold">Banka:</span>
             <span className="font-bold font-mono-num text-sky-700">
-              {formatTL(state.bankBalance, true)}
+              {formatGold(state.bankBalance, true)}
             </span>
           </div>
         </div>
@@ -108,7 +108,7 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
               <span>Para Yatır</span>
             </h3>
             <span className="text-[10px] font-mono-num font-bold text-[#6E624C] truncate">
-              Maks: {formatTL(state.cash)}
+              Maks: {formatGold(state.cash)}
             </span>
           </div>
 
@@ -120,7 +120,7 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
               max={state.cash}
               value={depositInput}
               onChange={(e) => setDepositInput(e.target.value)}
-              placeholder="Tutar (TL)"
+              placeholder="Tutar (Gold)"
               className="flex-1 min-w-0 h-8 sm:h-9 [@media(max-height:480px)]:h-7 bg-[#FAF4E4] border-2 border-[#DFD2B4] rounded-xl px-2.5 text-xs font-mono-num font-semibold text-[#1E1B18] placeholder:text-[#968970] shadow-[inset_0_2px_4px_rgba(120,53,15,0.1)] focus:outline-none focus:border-emerald-500"
             />
             <button
@@ -143,7 +143,7 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
                   onClick={() => setDepositInput(String(amt))}
                   className="modal-btn-3d h-7 sm:h-8 [@media(max-height:480px)]:h-6.5 px-1 sm:px-1.5 rounded-xl bg-gradient-to-b from-[#FFFDF7] to-[#EFE1C0] border border-[#D9C79E] hover:brightness-103 disabled:opacity-40 disabled:cursor-not-allowed text-[9.5px] sm:text-[10px] font-mono-num font-bold text-[#1E1B18] cursor-pointer whitespace-nowrap truncate"
                 >
-                  {ratio === 1 ? 'Tümü' : `%${ratio * 100}`} ({formatTL(amt)})
+                  {ratio === 1 ? 'Tümü' : `%${ratio * 100}`} ({formatGold(amt)})
                 </button>
               );
             })}
@@ -162,7 +162,7 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
               <span>Para Çek</span>
             </h3>
             <span className="text-[10px] font-mono-num font-bold text-[#6E624C] truncate">
-              Maks: {formatTL(state.bankBalance)}
+              Maks: {formatGold(state.bankBalance)}
             </span>
           </div>
 
@@ -174,7 +174,7 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
               max={state.bankBalance}
               value={withdrawInput}
               onChange={(e) => setWithdrawInput(e.target.value)}
-              placeholder="Tutar (TL)"
+              placeholder="Tutar (Gold)"
               className="flex-1 min-w-0 h-8 sm:h-9 [@media(max-height:480px)]:h-7 bg-[#FAF4E4] border-2 border-[#DFD2B4] rounded-xl px-2.5 text-xs font-mono-num font-semibold text-[#1E1B18] placeholder:text-[#968970] shadow-[inset_0_2px_4px_rgba(120,53,15,0.1)] focus:outline-none focus:border-orange-500"
             />
             <button
@@ -197,7 +197,7 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
                   onClick={() => setWithdrawInput(String(amt))}
                   className="modal-btn-3d h-7 sm:h-8 [@media(max-height:480px)]:h-6.5 px-1 sm:px-1.5 rounded-xl bg-gradient-to-b from-[#FFFDF7] to-[#FCE9C0] border border-amber-300 hover:brightness-103 disabled:opacity-40 disabled:cursor-not-allowed text-[9.5px] sm:text-[10px] font-mono-num font-bold text-[#1E1B18] cursor-pointer whitespace-nowrap truncate"
                 >
-                  {ratio === 1 ? 'Tümü' : `%${ratio * 100}`} ({formatTL(amt)})
+                  {ratio === 1 ? 'Tümü' : `%${ratio * 100}`} ({formatGold(amt)})
                 </button>
               );
             })}
@@ -224,19 +224,19 @@ export function BankPanel({ state, onDeposit, onWithdraw }: BankPanelProps) {
           <div className="bg-gradient-to-b from-[#163462]/90 to-[#0B1C3A]/95 border border-amber-300/60 rounded-xl px-2 py-1.5 [@media(max-height:480px)]:py-1 sm:px-2.5 sm:py-2 flex items-center justify-between gap-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_0_#061024]">
             <span className="text-[9.5px] sm:text-[10px] text-sky-100/90 truncate">30 Dk Bekleme</span>
             <span className="text-[10.5px] sm:text-[11px] font-bold font-mono-num text-emerald-200 whitespace-nowrap">
-              +{formatTL(thirtyMinInterest, true)}
+              +{formatGold(thirtyMinInterest, true)}
             </span>
           </div>
           <div className="bg-gradient-to-b from-[#163462]/90 to-[#0B1C3A]/95 border border-amber-300/60 rounded-xl px-2 py-1.5 [@media(max-height:480px)]:py-1 sm:px-2.5 sm:py-2 flex items-center justify-between gap-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_0_#061024]">
             <span className="text-[9.5px] sm:text-[10px] text-sky-100/90 truncate">Gün Sonu</span>
             <span className="text-[10.5px] sm:text-[11px] font-bold font-mono-num text-white whitespace-nowrap">
-              +{formatTL(dailyGain)}
+              +{formatGold(dailyGain)}
             </span>
           </div>
           <div className="bg-gradient-to-b from-[#163462]/90 to-[#0B1C3A]/95 border border-amber-300/60 rounded-xl px-2 py-1.5 [@media(max-height:480px)]:py-1 sm:px-2.5 sm:py-2 flex items-center justify-between gap-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_0_#061024]">
             <span className="text-[9.5px] sm:text-[10px] text-sky-100/90 truncate">5 Gün</span>
             <span className="text-[10.5px] sm:text-[11px] font-bold font-mono-num text-amber-300 whitespace-nowrap">
-              {formatTL(fiveDayProjection)}
+              {formatGold(fiveDayProjection)}
             </span>
           </div>
         </div>

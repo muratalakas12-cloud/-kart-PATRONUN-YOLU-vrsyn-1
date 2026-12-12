@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { GameState } from '../types/game';
-import { formatPercent, formatTL, roundCurrency } from '../utils/format';
+import { formatPercent, formatGold, roundCurrency } from '../utils/format';
 import { getDebtStage, getDebtStageLabel, getTotalDebt } from '../engine/gameEngine';
 import { RedWalletIcon } from './GameIcons';
 
@@ -41,7 +41,7 @@ export function DebtsPanel({ state, onPayDebt, onGoToBank }: DebtsPanelProps) {
             <span
               className={`font-mono-num ${totalDebt > 0 ? 'text-rose-600' : 'text-emerald-700'}`}
             >
-              {formatTL(totalDebt, true)}
+              {formatGold(totalDebt, true)}
             </span>
           </div>
         </div>
@@ -50,7 +50,7 @@ export function DebtsPanel({ state, onPayDebt, onGoToBank }: DebtsPanelProps) {
           <div>
             <span className="text-[#6E624C] font-semibold">Nakit: </span>
             <span className="font-mono-num font-bold text-emerald-700">
-              {formatTL(state.cash)}
+              {formatGold(state.cash)}
             </span>
           </div>
           {state.bankBalance > 0 && state.cash < totalDebt && (
@@ -59,7 +59,7 @@ export function DebtsPanel({ state, onPayDebt, onGoToBank }: DebtsPanelProps) {
               onClick={onGoToBank}
               className="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 text-[11px] font-bold cursor-pointer whitespace-nowrap"
             >
-              Kasadan Çek ({formatTL(state.bankBalance)})
+              Kasadan Çek ({formatGold(state.bankBalance)})
             </button>
           )}
         </div>
@@ -116,7 +116,7 @@ export function DebtsPanel({ state, onPayDebt, onGoToBank }: DebtsPanelProps) {
                     </div>
                     <div className="text-[11px] text-[#5C513D] flex flex-wrap items-center gap-2 mt-0.5">
                       <span className="font-mono-num">
-                        Faiz: {formatPercent(debt.dailyInterestRate)} (+{formatTL(nextInterest)}/gün)
+                        Faiz: {formatPercent(debt.dailyInterestRate)} (+{formatGold(nextInterest)}/gün)
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-semibold">
@@ -129,7 +129,7 @@ export function DebtsPanel({ state, onPayDebt, onGoToBank }: DebtsPanelProps) {
 
                   <div className="text-right shrink-0">
                     <div className="text-sm sm:text-base font-bold font-mono-num text-rose-600">
-                      {formatTL(debt.amount, true)}
+                      {formatGold(debt.amount, true)}
                     </div>
                   </div>
                 </div>
@@ -162,8 +162,8 @@ export function DebtsPanel({ state, onPayDebt, onGoToBank }: DebtsPanelProps) {
                       className="btn-game-emerald h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-[11px] transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {state.cash >= debt.amount
-                        ? `Tamamını Öde (${formatTL(debt.amount)})`
-                        : `Nakitle Öde (${formatTL(state.cash)})`}
+                        ? `Tamamını Öde (${formatGold(debt.amount)})`
+                        : `Nakitle Öde (${formatGold(state.cash)})`}
                     </button>
                   </div>
 
@@ -177,7 +177,7 @@ export function DebtsPanel({ state, onPayDebt, onGoToBank }: DebtsPanelProps) {
                       onChange={(e) =>
                         setCustomInputs((prev) => ({ ...prev, [debt.id]: e.target.value }))
                       }
-                      placeholder="Özel TL"
+                      placeholder="Özel Gold"
                       className="w-24 sm:w-28 h-8 bg-[#FAF4E4] border border-[#DFD2B4] rounded-lg px-2 text-xs font-mono-num text-[#1E1B18] placeholder:text-[#968970] focus:outline-none focus:border-orange-500"
                     />
                     <button

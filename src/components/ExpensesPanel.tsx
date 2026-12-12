@@ -7,7 +7,7 @@ import {
   PROPERTY_MILESTONES,
   RESIDENTIAL_PROPERTY_MAX_TIER,
 } from '../types/game';
-import { formatPercent, formatTL } from '../utils/format';
+import { formatPercent, formatGold } from '../utils/format';
 import {
   getApartmentDailyRentIncome,
   getDailyExpensesForDay,
@@ -107,9 +107,9 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
           >
             {effectiveApartmentGain > 0
               ? netDailyExpense > 0
-                ? formatTL(netDailyExpense)
-                : `+${formatTL(Math.abs(netDailyExpense))} kâr`
-              : formatTL(todayTotal)}
+                ? formatGold(netDailyExpense)
+                : `+${formatGold(Math.abs(netDailyExpense))} kâr`
+              : formatGold(todayTotal)}
           </span>
         </div>
 
@@ -164,7 +164,7 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
                       : 'text-[#1E1B18]'
                   }`}
                 >
-                  {isRentExempt ? '0 TL' : `-${formatTL(item.amount)}`}
+                  {isRentExempt ? '0 Gold' : `-${formatGold(item.amount)}`}
                 </span>
               </div>
             );
@@ -178,7 +178,7 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
             {nextDayTotal > todayTotal ? `+${formatPercent(DAILY_EXPENSE_GROWTH_RATE)}` : 'Sabit'})
           </span>
           <span className="font-mono-num font-bold text-[#1E1B18] whitespace-nowrap">
-            {formatTL(nextDayTotal)}
+            {formatGold(nextDayTotal)}
           </span>
         </div>
       </div>
@@ -200,13 +200,13 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
           <div className="leading-snug">
             {cashCoversExpense ? (
               <span>
-                Nakit ({formatTL(state.cash)}) bugünkü gideri karşılıyor.
+                Nakit ({formatGold(state.cash)}) bugünkü gideri karşılıyor.
               </span>
             ) : (
               <span>
                 Eksik{' '}
                 <strong className="font-mono-num">
-                  {formatTL(netDailyExpense - state.cash)}
+                  {formatGold(netDailyExpense - state.cash)}
                 </strong>{' '}
                 gün sonunda borca yazılacak.
               </span>
@@ -234,7 +234,7 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
             <span className="font-mono-num font-bold text-emerald-700 whitespace-nowrap">
               {propertyTier > 0
                 ? effectiveApartmentGain > 0
-                  ? `+${formatTL(effectiveApartmentGain)}/gün`
+                  ? `+${formatGold(effectiveApartmentGain)}/gün`
                   : 'Kira Gideri Yok'
                 : 'Henüz Yok'}
             </span>
@@ -268,11 +268,11 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
                       <div className="text-[10px] font-mono-num">
                         {isLivingHere ? (
                           <span className="text-emerald-700 font-bold">
-                            Oturuyorsun · Kira Gideri 0 TL
+                            Oturuyorsun · Kira Gideri 0 Gold
                           </span>
                         ) : (
                           <span className="text-amber-800 font-bold">
-                            {isResidential ? 'Kirada' : 'Aktif Gelir'}: +{formatTL(singleRent)}/gün
+                            {isResidential ? 'Kirada' : 'Aktif Gelir'}: +{formatGold(singleRent)}/gün
                           </span>
                         )}
                       </div>
@@ -303,7 +303,7 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
                   {nextMilestone ? nextMilestone.title : '1+1 Daire'}
                 </span>
                 <span className="font-mono-num font-bold text-emerald-700 whitespace-nowrap">
-                  +{formatTL(apartmentRentIncome)}/gün
+                  +{formatGold(apartmentRentIncome)}/gün
                 </span>
               </div>
               {nextMilestone && nextMilestoneChecks && (
@@ -315,7 +315,7 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
                         : 'bg-[#FAF4E4] border-[#E5DAC1] text-[#5C513D]'
                     }`}
                   >
-                    Servet: {formatTL(nextMilestone.targetNetWorth)}
+                    Servet: {formatGold(nextMilestone.targetNetWorth)}
                   </span>
                   <span
                     className={`px-1.5 py-0.5 rounded border truncate ${
@@ -324,7 +324,7 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
                         : 'bg-rose-50 border-rose-200 text-rose-700 font-bold'
                     }`}
                   >
-                    Borç: 0 TL {nextMilestoneChecks.debtOk ? '✓' : `(${formatTL(totalDebt)})`}
+                    Borç: 0 Gold {nextMilestoneChecks.debtOk ? '✓' : `(${formatGold(totalDebt)})`}
                   </span>
                   <span
                     className={`px-1.5 py-0.5 rounded border truncate ${
@@ -362,7 +362,7 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
                     nextMilestoneChecks.wealthOk ? 'text-emerald-700' : 'text-amber-800'
                   }`}
                 >
-                  {formatTL(nextMilestone.targetNetWorth)} {nextMilestoneChecks.wealthOk ? '✓' : ''}
+                  {formatGold(nextMilestone.targetNetWorth)} {nextMilestoneChecks.wealthOk ? '✓' : ''}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1 text-[9.5px] font-mono-num">
@@ -373,7 +373,7 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
                       : 'bg-rose-50 border-rose-200 text-rose-700 font-bold'
                   }`}
                 >
-                  Borç: 0 TL {nextMilestoneChecks.debtOk ? '✓' : `(${formatTL(totalDebt)})`}
+                  Borç: 0 Gold {nextMilestoneChecks.debtOk ? '✓' : `(${formatGold(totalDebt)})`}
                 </span>
                 <span
                   className={`px-1.5 py-0.5 rounded border ${
@@ -412,15 +412,15 @@ export function ExpensesPanel({ state, onSelectLivingProperty }: ExpensesPanelPr
               {state.expenseHistory.slice(0, 4).map((entry) => (
                 <div key={entry.day} className="py-1 flex items-center justify-between gap-2">
                   <span className="font-mono-num font-bold text-[#1E1B18]">
-                    {entry.day}.G ({formatTL(entry.totalAmount)})
+                    {entry.day}.G ({formatGold(entry.totalAmount)})
                   </span>
                   <div className="flex items-center gap-2 font-mono-num">
                     <span className="text-emerald-700 font-bold">
-                      Nakit: {formatTL(entry.paidCash)}
+                      Nakit: {formatGold(entry.paidCash)}
                     </span>
                     {entry.addedAsDebt > 0 && (
                       <span className="text-rose-600 font-bold">
-                        +{formatTL(entry.addedAsDebt)} borç
+                        +{formatGold(entry.addedAsDebt)} borç
                       </span>
                     )}
                   </div>

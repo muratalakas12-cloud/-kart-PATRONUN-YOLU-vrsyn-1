@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { ENFORCEMENT_SEIZURE_RATE, GameState } from '../types/game';
-import { formatTL } from '../utils/format';
+import { formatGold } from '../utils/format';
 import { getDebtStage, getDebtStageLabel } from '../engine/gameEngine';
 import { JudgeGavelIcon } from './GameIcons';
 
@@ -73,7 +73,7 @@ export function EnforcementPanel({ state, onGoToDebts }: EnforcementPanelProps) 
           <div className="text-xs shrink-0">
             <span className="text-[#6E624C] font-semibold">Kesilen: </span>
             <span className="font-bold font-mono-num text-rose-600">
-              {formatTL(state.stats.totalSeizedByEnforcement)}
+              {formatGold(state.stats.totalSeizedByEnforcement)}
             </span>
           </div>
         </div>
@@ -84,7 +84,7 @@ export function EnforcementPanel({ state, onGoToDebts }: EnforcementPanelProps) 
               <div className="flex items-center gap-1.5 text-rose-800 text-xs font-bold">
                 <ShieldAlert className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                 <span>
-                  Kazançların %40&apos;ına el konulur ({enforcementDebts.map((d) => `${d.title}: ${formatTL(d.amount)}`).join(', ')})
+                  Kazançların %40&apos;ına el konulur ({enforcementDebts.map((d) => `${d.title}: ${formatGold(d.amount)}`).join(', ')})
                 </span>
               </div>
             </div>
